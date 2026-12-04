@@ -1,5 +1,7 @@
+
 import json
 import logging
+import time
 
 from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
@@ -17,7 +19,14 @@ logger = logging.getLogger(__name__)
 def run_chat(user_message, customer):
     """
     Manage the complete AI tool-calling lifecycle.
+    Includes terminal timing diagnostics.
     """
+
+    total_start = time.perf_counter()
+
+    print("\n" + "=" * 55, flush=True)
+    print("BANK SAHAYAK AI REQUEST STARTED", flush=True)
+    print("=" * 55, flush=True)
 
     messages = [
         {
@@ -30,8 +39,12 @@ def run_chat(user_message, customer):
         },
     ]
 
+    print("[INFO] Customer message received", flush=True)
+
     tools = get_tool_definitions()
-                
+
+    print(f"[INFO] Registered tools: {len(tools)}", flush=True)
+
     total_tool_calls = 0
     tool_results = []
 
@@ -39,10 +52,24 @@ def run_chat(user_message, customer):
         settings.AI_MAX_TOOL_ROUNDS + 1
     ):
 
-        # 1. Send messages and available tools to AI.
+        print(
+            f"\n[AI] Starting AI round {round_number + 1}",
+            flush=True,
+        )
+
+        ai_start = time.perf_counter()
+
         response = generate_response(
             messages=messages,
             tools=tools,
+        )
+
+        ai_elapsed = time.perf_counter() - ai_start
+
+        print(
+            f"[TIMING] AI round {round_number + 1}: "
+            f"{ai_elapsed:.2f} seconds",
+            flush=True,
         )
 
         if not response.choices:
@@ -52,7 +79,22 @@ def run_chat(user_message, customer):
 
         tool_calls = assistant_message.tool_calls or []
 
-        # 2. If no tools are requested, return final reply.
+        print(
+            f"[INFO] Tool calls requested: {len(tool_calls)}",
+            flush=True,
+        )
+
+        # Print token usage if available
+        usage = getattr(response, "usage", None)
+
+        if usage:
+            print(
+                f"[TOKENS] Prompt: {usage.prompt_tokens}, "
+                f"Completion: {usage.completion_tokens}",
+                flush=True,
+            )
+
+        # If no tools are requested, return final reply.
         if not tool_calls:
 
             reply = assistant_message.content
@@ -60,12 +102,20 @@ def run_chat(user_message, customer):
             if not reply or not reply.strip():
                 raise AIServiceError("Empty AI response.")
 
+            total_elapsed = time.perf_counter() - total_start
+
+            print("\n" + "-" * 55, flush=True)
+            print(f"[TIMING] TOTAL run_chat: {total_elapsed:.2f}s",
+                  flush=True)
+            print("[INFO] Request completed successfully", flush=True)
+            print("=" * 55 + "\n", flush=True)
+
             return {
                 "reply": reply,
                 "tool_results": tool_results,
             }
 
-        # 3. Enforce execution limits.
+        # Enforce execution limits.
         if round_number >= settings.AI_MAX_TOOL_ROUNDS:
             raise AIServiceError("Tool round limit exceeded.")
 
@@ -75,7 +125,7 @@ def run_chat(user_message, customer):
         ):
             raise AIServiceError("Tool call limit exceeded.")
 
-        # 4. Preserve the assistant's tool request.
+        # Preserve the assistant's tool request.
         messages.append({
             "role": "assistant",
             "content": assistant_message.content,
@@ -92,7 +142,7 @@ def run_chat(user_message, customer):
             ],
         })
 
-        # 5. Execute each requested tool.
+        # Execute each requested tool.
         for tool_call in tool_calls:
 
             total_tool_calls += 1
@@ -100,11 +150,26 @@ def run_chat(user_message, customer):
             tool_name = tool_call.function.name
             raw_arguments = tool_call.function.arguments
 
+            print(
+                f"\n[TOOL] Executing: {tool_name}",
+                flush=True,
+            )
+
+            tool_start = time.perf_counter()
+
             try:
                 result = execute_tool(
                     tool_name=tool_name,
                     raw_arguments=raw_arguments,
                     customer=customer,
+                )
+
+                tool_elapsed = time.perf_counter() - tool_start
+
+                print(
+                    f"[TIMING] Tool {tool_name}: "
+                    f"{tool_elapsed:.2f} seconds",
+                    flush=True,
                 )
 
                 tool_results.append({
@@ -114,6 +179,14 @@ def run_chat(user_message, customer):
 
             except ToolExecutionError:
 
+                tool_elapsed = time.perf_counter() - tool_start
+
+                print(
+                    f"[ERROR] Tool {tool_name} rejected "
+                    f"after {tool_elapsed:.2f}s",
+                    flush=True,
+                )
+
                 logger.warning(
                     "AI tool execution rejected."
                 )
@@ -122,7 +195,7 @@ def run_chat(user_message, customer):
                     "error": "Tool request rejected."
                 }
 
-            # 6. Return the tool result to the AI.
+            # Return tool result to AI.
             messages.append({
                 "role": "tool",
                 "tool_call_id": tool_call.id,
@@ -131,6 +204,13 @@ def run_chat(user_message, customer):
                     cls=DjangoJSONEncoder,
                 ),
             })
+
+    total_elapsed = time.perf_counter() - total_start
+
+    print(
+        f"\n[TIMING] TOTAL run_chat: {total_elapsed:.2f}s",
+        flush=True,
+    )
 
     raise AIServiceError(
         "Unable to complete AI request."

@@ -46,6 +46,9 @@ TOOL USAGE RULES:
 - You currently have read-only capabilities.
 - You cannot execute deposits, withdrawals or transfers.
 - Do not repeatedly retry rejected tool requests.
+
+
+/no_think
 """
 
 

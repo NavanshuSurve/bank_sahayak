@@ -19,12 +19,19 @@ def generate_response(messages, tools=None):
     model = f"{settings.AI_PROVIDER}/{settings.AI_MODEL}"
 
     params = {
-        "model": model,
-        "messages": messages,
-        "timeout": settings.AI_TIMEOUT,
-        "max_tokens": settings.AI_MAX_TOKENS,
-        "temperature": settings.AI_TEMPERATURE,
-    }
+    "model": model,
+    "messages": messages,
+    "timeout": settings.AI_TIMEOUT,
+    "max_tokens": 128,
+    "temperature": settings.AI_TEMPERATURE,
+    "extra_body": {
+        "think": False,
+        "keep_alive": "10m",
+        "options": {
+            "num_predict": 128,
+        },
+    },
+}
 
     if settings.AI_API_KEY:
         params["api_key"] = settings.AI_API_KEY
