@@ -1,2 +1,9 @@
 .venv
 .env
+passwords.txt
+.demo_credentials.json
+database/.demo_credentials.json
+.DS_Store
+__pycache__/
+*.py[cod]
+.pytest_cache/
