@@ -16,6 +16,52 @@ from .response_formatter import format_json_reply, format_transactions
 logger = logging.getLogger(__name__)
 
 
+def _looks_like_json(reply):
+    """Return True when the reply is a raw JSON payload."""
+    if not reply:
+        return False
+    stripped = reply.strip()
+    if not stripped.startswith(("{", "[")):
+        return False
+    try:
+        json.loads(stripped)
+    except (json.JSONDecodeError, TypeError):
+        return False
+    return True
+
+
+def _interpret_tool_results(messages):
+    """Ask the model for a natural-language answer after tool results.
+
+    Returns None when the model fails or still answers with JSON, so the
+    caller can fall back to deterministic formatting.
+    """
+    interpretation_messages = list(messages)
+    interpretation_messages.append({
+        "role": "user",
+        "content": (
+            "Answer my previous question in 1-3 short, friendly, natural "
+            "sentences using the information above. Do not output JSON, "
+            "code blocks, field names or raw tool data."
+        ),
+    })
+
+    try:
+        response = generate_response(messages=interpretation_messages)
+    except AIServiceError:
+        return None
+
+    if not response.choices:
+        return None
+
+    content = response.choices[0].message.content
+
+    if not content or not content.strip() or _looks_like_json(content):
+        return None
+
+    return content.strip()
+
+
 def run_chat(user_message, customer):
     """
     Manage the complete AI tool-calling lifecycle.
@@ -119,7 +165,15 @@ def run_chat(user_message, customer):
 
                     break
 
-            # Some models echo the raw tool JSON; make it readable.
+            # Some models echo the raw tool JSON or return nothing.
+            # Ask the model to interpret the tool data once, then fall back
+            # to deterministic formatting if that does not help.
+            if tool_results and (not reply or _looks_like_json(reply)):
+                interpreted = _interpret_tool_results(messages)
+
+                if interpreted:
+                    reply = interpreted
+
             reply = format_json_reply(reply)
 
             if not reply or not reply.strip():
