@@ -11,7 +11,7 @@ from .prompts import SYSTEM_PROMPT
 from .exceptions import AIServiceError, ToolExecutionError
 from .tools.registry import get_tool_definitions
 from .tools.executor import execute_tool
-from .response_formatter import format_transactions
+from .response_formatter import format_json_reply, format_transactions
 
 logger = logging.getLogger(__name__)
 
@@ -118,6 +118,10 @@ def run_chat(user_message, customer):
                     )
 
                     break
+
+            # Some models echo the raw tool JSON; make it readable.
+            reply = format_json_reply(reply)
+
             if not reply or not reply.strip():
                 raise AIServiceError("Empty AI response.")
 

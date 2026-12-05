@@ -1,3 +1,67 @@
+import json
+
+
+def _render_value(value):
+    if isinstance(value, dict):
+        parts = []
+        for key, item in value.items():
+            if item is None or item == "" or item == []:
+                continue
+            label = str(key).replace("_", " ")
+            parts.append(f"{label}: {_render_value(item)}")
+        return ", ".join(parts)
+    if isinstance(value, (list, tuple)):
+        return "; ".join(_render_value(item) for item in value)
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return str(value)
+
+
+def _render_payload(payload):
+    lines = []
+    if isinstance(payload, dict):
+        for key, value in payload.items():
+            title = str(key).replace("_", " ").capitalize()
+            if isinstance(value, list):
+                if value:
+                    lines.append(f"{title}:")
+                    for index, item in enumerate(value, start=1):
+                        lines.append(f"{index}. {_render_value(item)}")
+                else:
+                    lines.append(f"{title}: none on record.")
+            elif value not in (None, ""):
+                lines.append(f"{title}: {_render_value(value)}")
+    elif isinstance(payload, list):
+        if payload:
+            lines.extend(
+                f"{index}. {_render_value(item)}"
+                for index, item in enumerate(payload, start=1)
+            )
+        else:
+            lines.append("No records found.")
+    return "\n".join(lines)
+
+
+def format_json_reply(reply):
+    """Turn a raw JSON tool echo into readable text.
+
+    Some local models answer with the tool result verbatim instead of a
+    conversational sentence. Non-JSON replies are returned unchanged.
+    """
+    if not reply:
+        return reply
+    stripped = reply.strip()
+    if not stripped.startswith(("{", "[")):
+        return reply
+    try:
+        parsed = json.loads(stripped)
+    except (json.JSONDecodeError, TypeError):
+        return reply
+    if not isinstance(parsed, (dict, list)):
+        return reply
+    rendered = _render_payload(parsed)
+    return rendered or reply
+
 
 def format_transactions(transactions, user_message):
     """Format transaction records into a conversational response."""

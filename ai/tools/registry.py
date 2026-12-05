@@ -3,6 +3,16 @@ from .accounts import (
     GetAccountsArguments,
     get_accounts,
 )
+from .beneficiaries import (
+    GET_BENEFICIARIES_DEFINITION,
+    GetBeneficiariesArguments,
+    get_beneficiaries,
+)
+from .cards import (
+    GET_CARDS_DEFINITION,
+    GetCardsArguments,
+    get_cards,
+)
 from .loans import (
     GET_LOANS_DEFINITION,
     GetLoansArguments,
@@ -15,7 +25,10 @@ from .service_requests import (
 )
 from .transactions import (
     GET_TRANSACTIONS_DEFINITION,
+    GET_TRANSACTION_DETAILS_DEFINITION,
+    GetTransactionDetailsArguments,
     GetTransactionsArguments,
+    get_transaction_details,
     get_transactions,
 )
 
@@ -25,6 +38,16 @@ TOOL_REGISTRY = {
         "definition": GET_ACCOUNTS_DEFINITION,
         "handler": get_accounts,
         "serializer": GetAccountsArguments,
+    },
+    "get_cards": {
+        "definition": GET_CARDS_DEFINITION,
+        "handler": get_cards,
+        "serializer": GetCardsArguments,
+    },
+    "get_beneficiaries": {
+        "definition": GET_BENEFICIARIES_DEFINITION,
+        "handler": get_beneficiaries,
+        "serializer": GetBeneficiariesArguments,
     },
     "get_loans": {
         "definition": GET_LOANS_DEFINITION,
@@ -40,6 +63,11 @@ TOOL_REGISTRY = {
         "definition": GET_TRANSACTIONS_DEFINITION,
         "handler": get_transactions,
         "serializer": GetTransactionsArguments,
+    },
+    "get_transaction_details": {
+        "definition": GET_TRANSACTION_DETAILS_DEFINITION,
+        "handler": get_transaction_details,
+        "serializer": GetTransactionDetailsArguments,
     },
 }
 

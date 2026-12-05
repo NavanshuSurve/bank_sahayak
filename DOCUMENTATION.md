@@ -228,7 +228,9 @@ bank_sahayak/
         ├── registry.py           # TOOL_REGISTRY + get_tool_definitions
         ├── executor.py           # Validate + execute a tool call
         ├── accounts.py           # get_accounts
-        ├── transactions.py       # get_transactions (+ unregistered get_transaction_details)
+        ├── cards.py              # get_cards
+        ├── beneficiaries.py      # get_beneficiaries
+        ├── transactions.py       # get_transactions, get_transaction_details
         ├── loans.py              # get_loans
         └── service_requests.py   # get_service_requests
 ```
@@ -1275,16 +1277,20 @@ Registered in `ai/tools/registry.py`:
 | --- | --- | --- |
 | `get_accounts` | none | `{ "accounts": [{ account_number (masked), account_type, balance }] }` |
 | `get_transactions` | `start_date`, `end_date` (YYYY-MM-DD), `transaction_type`, `limit` (1–20, default 10) | `{ "transactions": [...] }` |
+| `get_transaction_details` | `reference_number` | `{ "found": bool, "transaction": {...} }` or `{ "found": false, "message": ... }` |
 | `get_loans` | none | `{ "loans": [...] }` |
 | `get_service_requests` | none | `{ "service_requests": [...] }` |
+| `get_cards` | none | `{ "cards": [{ card_label, card_last_four, card_type, status, block_reason, account_number (masked) }] }` |
+| `get_beneficiaries` | none | `{ "beneficiaries": [{ display_name, nickname, status, account_number (masked), currency, usable }] }` |
 
 Notes:
 
 - Account numbers are masked as `XXXX` + last 4 digits in AI responses.
+- Card numbers are limited to the last four digits, and card/beneficiary
+  identifiers are never sent to the model.
 - Tool data is limited to the authenticated customer.
-- `get_transaction_details` is **defined** in `ai/tools/transactions.py` but is
-  **not added to `TOOL_REGISTRY`**, so the model cannot call it today. See
-  [Adding a new AI tool](#adding-a-new-ai-tool).
+- All tools are read-only; card blocking and other mutations are not exposed
+  to the model.
 
 ### Tool execution safety (`ai/tools/executor.py`)
 
@@ -1331,10 +1337,6 @@ Keep the prompt and the tool set aligned. If you add write tools, update the
 4. Add tests or at least a manual chat check.
 5. If it mutates data, do **not** register it without a separate confirmation
    design and an update to the system prompt. The current assistant is read-only.
-
-To enable the existing `get_transaction_details`, add it to `TOOL_REGISTRY`
-using `GET_TRANSACTION_DETAILS_DEFINITION`, `get_transaction_details`, and
-`GetTransactionDetailsArguments` (all already defined).
 
 ---
 
@@ -1536,8 +1538,6 @@ These are current limitations, not necessarily bugs — but they matter.
 
 ### AI
 
-- **`get_transaction_details` is defined but not registered**, so it is dead code
-  from the model's perspective. Register it in `TOOL_REGISTRY` to enable it.
 - **`AI_MAX_TOOL_ROUNDS` semantics:** the loop runs `rounds + 1` times; if the
   final pass still requests tools, it fails with `503`. Keep this in mind when
   tuning.
