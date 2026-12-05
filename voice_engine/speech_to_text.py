@@ -24,20 +24,25 @@ DLL_DIRECTORIES = [
 
 _DLL_HANDLES = []
 
-for directory in DLL_DIRECTORIES:
-    if directory.is_dir():
-        _DLL_HANDLES.append(
-            os.add_dll_directory(str(directory))
-        )
+# os.add_dll_directory only exists on Windows.
+if hasattr(os, "add_dll_directory"):
+    for directory in DLL_DIRECTORIES:
+        if directory.is_dir():
+            _DLL_HANDLES.append(
+                os.add_dll_directory(str(directory))
+            )
 
 
 # --------------------------------------------------
 # Whisper configuration
 # --------------------------------------------------
 
-MODEL_SIZE = "small"
-DEVICE = "cuda"
-COMPUTE_TYPE = "float16"
+MODEL_SIZE = os.getenv("WHISPER_MODEL_SIZE", "small")
+DEVICE = os.getenv("WHISPER_DEVICE", "cuda")
+COMPUTE_TYPE = os.getenv(
+    "WHISPER_COMPUTE_TYPE",
+    "int8" if DEVICE == "cpu" else "float16",
+)
 
 
 @lru_cache(maxsize=1)
@@ -46,13 +51,28 @@ def get_whisper_model():
     Load Whisper once and reuse it for subsequent requests.
     """
 
-    print("Loading Faster-Whisper model...")
-
-    model = WhisperModel(
-        MODEL_SIZE,
-        device=DEVICE,
-        compute_type=COMPUTE_TYPE,
+    print(
+        f"Loading Faster-Whisper model ({MODEL_SIZE}, {DEVICE})..."
     )
+
+    try:
+        model = WhisperModel(
+            MODEL_SIZE,
+            device=DEVICE,
+            compute_type=COMPUTE_TYPE,
+        )
+    except Exception as exc:
+        if DEVICE == "cpu":
+            raise
+        print(
+            f"Whisper could not start on {DEVICE} "
+            f"({type(exc).__name__}); falling back to CPU."
+        )
+        model = WhisperModel(
+            MODEL_SIZE,
+            device="cpu",
+            compute_type="int8",
+        )
 
     print("Faster-Whisper model loaded.")
 

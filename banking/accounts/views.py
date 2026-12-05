@@ -1,4 +1,5 @@
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
@@ -47,6 +48,7 @@ def _run_operation(request, operation, handler):
         return Response({"detail": exc.detail}, status=exc.status_code)
 
 
+@extend_schema(responses=AccountSerializer(many=True))
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def account_list(request):
@@ -64,6 +66,7 @@ def account_list(request):
     return Response(serializer.data)
 
 
+@extend_schema(responses=AccountSerializer(many=True))
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def accounts_me(request):
@@ -71,6 +74,7 @@ def accounts_me(request):
     return account_list(request)
 
 
+@extend_schema(responses=AccountSerializer)
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def account_detail(request, account_number):
@@ -82,6 +86,18 @@ def account_detail(request, account_number):
     return Response(AccountSerializer(account).data)
 
 
+@extend_schema(
+    responses=inline_serializer(
+        name="AccountBalance",
+        fields={
+            "account_number": serializers.CharField(),
+            "balance": serializers.DecimalField(
+                max_digits=14,
+                decimal_places=2,
+            ),
+        },
+    )
+)
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def account_balance(request, account_number):
@@ -95,6 +111,7 @@ def account_balance(request, account_number):
     )
 
 
+@extend_schema(responses=AccountSerializer(many=True))
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def customer_accounts(request, customer_code):
@@ -108,6 +125,10 @@ def customer_accounts(request, customer_code):
     return Response(serializer.data)
 
 
+@extend_schema(
+    request=DepositRequestSerializer,
+    responses={201: OperationResultSerializer},
+)
 @api_view(["POST"])
 @permission_classes([IsAdminUser])
 def account_deposit(request, account_number):
@@ -129,6 +150,10 @@ def account_deposit(request, account_number):
     return _run_operation(request, "deposit", handler)
 
 
+@extend_schema(
+    request=WithdrawalRequestSerializer,
+    responses={201: OperationResultSerializer},
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def account_withdraw(request, account_number):
@@ -157,6 +182,10 @@ def account_withdraw(request, account_number):
     return _run_operation(request, "withdrawal", handler)
 
 
+@extend_schema(
+    request=TransferRequestSerializer,
+    responses={201: OperationResultSerializer},
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def account_transfer(request, account_number):

@@ -1,14 +1,28 @@
 
 from django.contrib.auth import authenticate
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.authtoken.models import Token
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from .auth_serializers import CustomerRegistrationSerializer, LoginSerializer
-from drf_spectacular.utils import extend_schema
 
+
+@extend_schema(
+    request=CustomerRegistrationSerializer,
+    responses={
+        201: inline_serializer(
+            name="RegisterResponse",
+            fields={
+                "message": serializers.CharField(),
+                "username": serializers.CharField(),
+                "token": serializers.CharField(),
+            },
+        )
+    },
+)
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def register_customer(request):
@@ -27,7 +41,15 @@ def register_customer(request):
         status=status.HTTP_201_CREATED,
     )
 
-@extend_schema(request=LoginSerializer)
+@extend_schema(
+    request=LoginSerializer,
+    responses={
+        200: inline_serializer(
+            name="LoginResponse",
+            fields={"token": serializers.CharField()},
+        )
+    },
+)
 @api_view(["POST"])
 @permission_classes([AllowAny])
 def login(request):
@@ -55,6 +77,16 @@ def login(request):
     return Response({"token": token.key})
 
 
+@extend_schema(
+    responses=inline_serializer(
+        name="MeResponse",
+        fields={
+            "username": serializers.CharField(),
+            "customer_code": serializers.CharField(),
+            "full_name": serializers.CharField(),
+        },
+    )
+)
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def me(request):

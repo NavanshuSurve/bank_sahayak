@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -8,6 +9,7 @@ from .services import get_loans
 from .serializers import LoanCreateSerializer, LoanSerializer
 
 
+@extend_schema(responses=LoanSerializer(many=True))
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def customer_loans(request, customer_code):
@@ -21,6 +23,10 @@ def customer_loans(request, customer_code):
     return Response(serializer.data)
 
 
+@extend_schema(
+    request=LoanCreateSerializer,
+    responses={201: LoanSerializer},
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def loan_create(request):

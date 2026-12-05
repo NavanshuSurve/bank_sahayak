@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -12,6 +13,7 @@ from .services import get_customer_transactions, get_transaction_by_reference
 from .serializers import TransactionSerializer
 
 
+@extend_schema(responses=TransactionSerializer(many=True))
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def customer_transactions(request, customer_code):
@@ -29,6 +31,7 @@ def customer_transactions(request, customer_code):
     return Response(serializer.data)
 
 
+@extend_schema(responses=TransactionDetailSerializer)
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def transaction_detail(request, reference_number):

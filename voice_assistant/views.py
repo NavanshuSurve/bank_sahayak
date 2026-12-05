@@ -3,12 +3,15 @@ import logging
 import os
 import tempfile
 
-from django.core.exceptions import ObjectDoesNotExist
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, parser_classes
 from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+
+from ai.exceptions import AIServiceError
+from banking.common import get_linked_customer
 
 from .serializers import (
     VoiceTranscriptionSerializer,
@@ -54,6 +57,7 @@ def remove_temporary_audio(audio_path):
         os.remove(audio_path)
 
 
+@extend_schema(request=VoiceTranscriptionSerializer)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser])
@@ -104,6 +108,7 @@ def voice_transcribe(request):
         remove_temporary_audio(audio_path)
 
 
+@extend_schema(request=VoiceChatSerializer)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 @parser_classes([MultiPartParser, FormParser])
@@ -120,7 +125,16 @@ def voice_chat(request):
 
     try:
         # Resolve customer using the authenticated user.
-        customer = request.user.customer_profile.customer
+        customer = get_linked_customer(request)
+
+        if customer is None:
+            return Response(
+                {
+                    "success": False,
+                    "error": "No banking customer is linked to this login.",
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         audio_path = save_temporary_audio(
             serializer.validated_data["audio"]
@@ -144,13 +158,22 @@ def voice_chat(request):
             status=status.HTTP_200_OK,
         )
 
-    except ObjectDoesNotExist:
+    except AIServiceError:
         return Response(
             {
                 "success": False,
-                "error": "Customer profile not found.",
+                "error": "AI service is temporarily unavailable.",
             },
-            status=status.HTTP_404_NOT_FOUND,
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    except ValueError as exc:
+        return Response(
+            {
+                "success": False,
+                "error": str(exc) or "Invalid voice request.",
+            },
+            status=status.HTTP_400_BAD_REQUEST,
         )
 
     except Exception:

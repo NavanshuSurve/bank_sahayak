@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
@@ -8,6 +9,7 @@ from .services import get_service_requests
 from .serializers import ServiceRequestCreateSerializer, ServiceRequestSerializer
 
 
+@extend_schema(responses=ServiceRequestSerializer(many=True))
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def customer_service_requests(request, customer_code):
@@ -24,6 +26,10 @@ def customer_service_requests(request, customer_code):
     return Response(serializer.data)
 
 
+@extend_schema(
+    request=ServiceRequestCreateSerializer,
+    responses={201: ServiceRequestSerializer},
+)
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def service_request_create(request):
