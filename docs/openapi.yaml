@@ -1,0 +1,1701 @@
+openapi: 3.0.3
+info:
+  title: Bank Sahayak
+  version: 1.0.0
+  description: API documentation for Bank Sahayak
+paths:
+  /api/accounts/:
+    get:
+      operationId: account_list
+      tags:
+      - Accounts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          description: ''
+  /api/accounts/{account_number}/:
+    get:
+      operationId: account_detail
+      description: Individual account details (the user's own accounts only).
+      parameters:
+      - in: path
+        name: account_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - Accounts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/accounts/{account_number}/balance/:
+    get:
+      operationId: account_balance
+      description: Current balance of the user's account.
+      parameters:
+      - in: path
+        name: account_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - Accounts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/accounts/{account_number}/deposit/:
+    post:
+      operationId: account_deposit
+      description: Admin-only deposit into any active account.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: account_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - Accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DepositRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/accounts/{account_number}/transfer/:
+    post:
+      operationId: account_transfer
+      description: Customer transfer from their own account to any account number.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-BankSahayak-Service-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: account_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - Accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TransferRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/accounts/{account_number}/withdraw/:
+    post:
+      operationId: account_withdraw
+      description: Customer withdrawal from their own active account.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-BankSahayak-Service-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: account_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - Accounts
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WithdrawalRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/WithdrawalRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/WithdrawalRequest'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResult'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/accounts/me/:
+    get:
+      operationId: accounts_me
+      description: Authenticated user's accounts.
+      tags:
+      - Accounts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          description: ''
+  /api/ai/chat/:
+    post:
+      operationId: api_ai_chat_create
+      summary: Chat with Bank Sahayak
+      tags:
+      - AI
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatResponse'
+          description: ''
+        '400':
+          description: No response body
+        '401':
+          description: No response body
+        '403':
+          description: No response body
+        '429':
+          description: No response body
+        '503':
+          description: No response body
+  /api/auth/me/:
+    get:
+      operationId: identity
+      tags:
+      - Authentication
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IdentityResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/beneficiaries/{beneficiary_id}/:
+    get:
+      operationId: get_beneficiary_details
+      parameters:
+      - in: path
+        name: beneficiary_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Beneficiaries
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Beneficiary'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/beneficiaries/{beneficiary_id}/resolve/:
+    get:
+      operationId: resolve_beneficiary
+      parameters:
+      - in: header
+        name: X-BankSahayak-Service-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: beneficiary_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Beneficiaries
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BeneficiaryResolution'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/beneficiaries/me/:
+    get:
+      operationId: list_beneficiaries
+      parameters:
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+          minLength: 1
+      tags:
+      - Beneficiaries
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBeneficiaryResponse'
+          description: ''
+  /api/cards/{card_id}/:
+    get:
+      operationId: get_card_details
+      parameters:
+      - in: path
+        name: card_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Cards
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankCard'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/cards/{card_id}/block/:
+    post:
+      operationId: block_card
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-BankSahayak-Service-Key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: card_id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Cards
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CardBlock'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CardBlock'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CardBlock'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BankCard'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/cards/me/:
+    get:
+      operationId: list_cards
+      tags:
+      - Cards
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedCardResponse'
+          description: ''
+  /api/customers/{customer_code}/accounts/:
+    get:
+      operationId: customer_accounts
+      parameters:
+      - in: path
+        name: customer_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Accounts
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+          description: ''
+  /api/customers/{customer_code}/loans/:
+    get:
+      operationId: customer_loans
+      parameters:
+      - in: path
+        name: customer_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Loans
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLoanResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/customers/{customer_code}/service-requests/:
+    get:
+      operationId: customer_service_requests
+      parameters:
+      - in: path
+        name: customer_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Requests
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedServiceRequestResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/customers/{customer_code}/transactions/:
+    get:
+      operationId: customer_transactions
+      parameters:
+      - in: query
+        name: account_number
+        schema:
+          type: string
+          maxLength: 24
+          minLength: 1
+      - in: path
+        name: customer_code
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: date_from
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: date_to
+        schema:
+          type: string
+          format: date-time
+      - in: query
+        name: max_amount
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      - in: query
+        name: min_amount
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      - in: query
+        name: transaction_status
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+      - in: query
+        name: transaction_type
+        schema:
+          type: string
+          maxLength: 20
+          minLength: 1
+      tags:
+      - Transactions
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedTransactionResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/loans/:
+    post:
+      operationId: loan_create
+      description: Create a loan request; the loan starts with status PENDING.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-BankSahayak-Service-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Loans
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoanCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoanCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoanCreate'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/loans/{loan_id}/:
+    get:
+      operationId: loan_detail
+      parameters:
+      - in: path
+        name: loan_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Loans
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Loan'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/service-requests/:
+    post:
+      operationId: service_request_create
+      description: Create a service request for the authenticated user's customer.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+        required: true
+      - in: header
+        name: X-BankSahayak-Service-Key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ServiceRequestCreate'
+        required: true
+      security:
+      - tokenAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequest'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/service-requests/{ticket_number}/:
+    get:
+      operationId: service_request_detail
+      parameters:
+      - in: path
+        name: ticket_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Requests
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceRequest'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /api/transactions/{reference_number}/:
+    get:
+      operationId: transaction_detail
+      description: Read a single transaction; customers see only their own records.
+      parameters:
+      - in: path
+        name: reference_number
+        schema:
+          type: string
+        required: true
+      tags:
+      - Transactions
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionDetail'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /auth/login/:
+    post:
+      operationId: login
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Login'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /auth/register/:
+    post:
+      operationId: register_customer
+      tags:
+      - Authentication
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CustomerRegistration'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CustomerRegistration'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CustomerRegistration'
+        required: true
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: ''
+  /health/:
+    get:
+      operationId: health
+      tags:
+      - Operations
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+          description: ''
+  /ready/:
+    get:
+      operationId: readiness
+      tags:
+      - Operations
+      security:
+      - cookieAuth: []
+      - tokenAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+          description: ''
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessResponse'
+          description: ''
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        account_number:
+          type: string
+          maxLength: 24
+        customer_name:
+          type: string
+          readOnly: true
+        account_type:
+          type: string
+          maxLength: 20
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          maxLength: 3
+        account_status:
+          type: string
+          maxLength: 20
+      required:
+      - account_number
+      - account_status
+      - account_type
+      - balance
+      - currency
+      - customer_name
+    BalanceResponse:
+      type: object
+      properties:
+        account_number:
+          type: string
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - account_number
+      - balance
+    BankCard:
+      type: object
+      properties:
+        card_id:
+          type: string
+          format: uuid
+        card_last_four:
+          type: string
+          pattern: ^[0-9]{4}$
+          maxLength: 4
+        card_label:
+          type: string
+          maxLength: 80
+        card_type:
+          $ref: '#/components/schemas/CardTypeEnum'
+        status:
+          $ref: '#/components/schemas/BankCardStatusEnum'
+        issued_at:
+          type: string
+          format: date-time
+        blocked_at:
+          type: string
+          format: date-time
+          nullable: true
+        block_reason:
+          nullable: true
+          oneOf:
+          - $ref: '#/components/schemas/BlockReasonEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+          - $ref: '#/components/schemas/NullEnum'
+        account_number_masked:
+          type: string
+          readOnly: true
+      required:
+      - account_number_masked
+      - card_id
+      - card_label
+      - card_last_four
+      - issued_at
+    BankCardStatusEnum:
+      enum:
+      - ACTIVE
+      - BLOCKED
+      type: string
+      description: |-
+        * `ACTIVE` - Active
+        * `BLOCKED` - Blocked
+    Beneficiary:
+      type: object
+      properties:
+        beneficiary_id:
+          type: string
+          format: uuid
+        display_name:
+          type: string
+          maxLength: 100
+        nickname:
+          type: string
+          nullable: true
+          maxLength: 100
+        status:
+          $ref: '#/components/schemas/BeneficiaryStatusEnum'
+        account_number_masked:
+          type: string
+          readOnly: true
+        currency:
+          type: string
+          readOnly: true
+        usable:
+          type: boolean
+          readOnly: true
+        unusable_reason:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - account_number_masked
+      - beneficiary_id
+      - created_at
+      - currency
+      - display_name
+      - unusable_reason
+      - updated_at
+      - usable
+    BeneficiaryResolution:
+      type: object
+      properties:
+        beneficiary_id:
+          type: string
+          format: uuid
+        destination_account_number:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        usable:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+      required:
+      - beneficiary_id
+      - usable
+    BeneficiaryStatusEnum:
+      enum:
+      - ACTIVE
+      - INACTIVE
+      type: string
+      description: |-
+        * `ACTIVE` - Active
+        * `INACTIVE` - Inactive
+    BlankEnum:
+      enum:
+      - ''
+    BlockReasonEnum:
+      enum:
+      - LOST
+      - STOLEN
+      - DAMAGED
+      - SUSPECTED_FRAUD
+      - OTHER
+      type: string
+      description: |-
+        * `LOST` - LOST
+        * `STOLEN` - STOLEN
+        * `DAMAGED` - DAMAGED
+        * `SUSPECTED_FRAUD` - SUSPECTED_FRAUD
+        * `OTHER` - OTHER
+    CardBlock:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 32
+      required:
+      - reason
+    CardTypeEnum:
+      enum:
+      - DEBIT
+      type: string
+      description: '* `DEBIT` - Debit'
+    ChatRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          maxLength: 2000
+      required:
+      - message
+    ChatResponse:
+      type: object
+      properties:
+        reply:
+          type: string
+        tool_results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolResult'
+      required:
+      - reply
+      - tool_results
+    CustomerRegistration:
+      type: object
+      properties:
+        username:
+          type: string
+          maxLength: 150
+        password:
+          type: string
+          writeOnly: true
+          minLength: 12
+        customer_code:
+          type: string
+          maxLength: 20
+      required:
+      - customer_code
+      - password
+      - username
+    DepositRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        description:
+          type: string
+          nullable: true
+          maxLength: 250
+      required:
+      - amount
+    ErrorResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        detail:
+          type: string
+        errors:
+          type: object
+          additionalProperties: {}
+      required:
+      - code
+      - detail
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+      - status
+    IdentityResponse:
+      type: object
+      properties:
+        username:
+          type: string
+        customer_code:
+          type: string
+        full_name:
+          type: string
+      required:
+      - customer_code
+      - full_name
+      - username
+    Loan:
+      type: object
+      properties:
+        loan_id:
+          type: string
+          format: uuid
+          readOnly: true
+        loan_type:
+          type: string
+          maxLength: 30
+        principal_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        annual_interest_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        tenure_months:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        outstanding_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        loan_status:
+          type: string
+          maxLength: 20
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - annual_interest_rate
+      - created_at
+      - loan_id
+      - loan_status
+      - loan_type
+      - outstanding_amount
+      - principal_amount
+      - tenure_months
+    LoanCreate:
+      type: object
+      description: Serializer for creating a loan request (status defaults to PENDING).
+      properties:
+        loan_type:
+          type: string
+          maxLength: 30
+        principal_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        annual_interest_rate:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        tenure_months:
+          type: integer
+          minimum: 1
+        outstanding_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - annual_interest_rate
+      - loan_type
+      - principal_amount
+      - tenure_months
+    Login:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+      - password
+      - username
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+      - token
+    NullEnum:
+      enum:
+      - null
+    OperationResult:
+      type: object
+      properties:
+        message:
+          type: string
+        account_number:
+          type: string
+        balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        transactions:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionResult'
+        destination_account_number:
+          type: string
+        destination_balance:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+      required:
+      - account_number
+      - balance
+      - message
+      - transactions
+    PaginatedBeneficiaryResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Beneficiary'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    PaginatedCardResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BankCard'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    PaginatedLoanResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Loan'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    PaginatedServiceRequestResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceRequest'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    PaginatedTransactionResponse:
+      type: object
+      properties:
+        count:
+          type: integer
+        next:
+          type: string
+          format: uri
+          nullable: true
+        previous:
+          type: string
+          format: uri
+          nullable: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Transaction'
+      required:
+      - count
+      - next
+      - previous
+      - results
+    ReadinessResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        checks:
+          type: object
+          additionalProperties: {}
+      required:
+      - checks
+      - status
+    RegistrationResponse:
+      type: object
+      properties:
+        message:
+          type: string
+        username:
+          type: string
+        token:
+          type: string
+      required:
+      - message
+      - token
+      - username
+    ServiceRequest:
+      type: object
+      properties:
+        ticket_number:
+          type: string
+          maxLength: 30
+        category:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+        priority:
+          type: string
+          maxLength: 10
+        status:
+          type: string
+          maxLength: 20
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+      required:
+      - category
+      - created_at
+      - description
+      - priority
+      - status
+      - ticket_number
+      - updated_at
+    ServiceRequestCreate:
+      type: object
+      description: Serializer for creating a service request.
+      properties:
+        category:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+          maxLength: 2000
+        priority:
+          type: string
+          maxLength: 10
+      required:
+      - category
+      - description
+      - priority
+    ToolResult:
+      type: object
+      properties:
+        tool:
+          type: string
+        data: {}
+      required:
+      - data
+      - tool
+    Transaction:
+      type: object
+      properties:
+        reference_number:
+          type: string
+          maxLength: 40
+        transaction_type:
+          type: string
+          maxLength: 20
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        description:
+          type: string
+          nullable: true
+          maxLength: 250
+        transaction_status:
+          type: string
+          maxLength: 20
+        occurred_at:
+          type: string
+          format: date-time
+      required:
+      - amount
+      - occurred_at
+      - reference_number
+      - transaction_status
+      - transaction_type
+    TransactionDetail:
+      type: object
+      properties:
+        reference_number:
+          type: string
+          maxLength: 40
+        account_number:
+          type: string
+          readOnly: true
+        customer_name:
+          type: string
+          readOnly: true
+        transaction_type:
+          type: string
+          maxLength: 20
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        description:
+          type: string
+          nullable: true
+          maxLength: 250
+        transaction_status:
+          type: string
+          maxLength: 20
+        occurred_at:
+          type: string
+          format: date-time
+      required:
+      - account_number
+      - amount
+      - customer_name
+      - occurred_at
+      - reference_number
+      - transaction_status
+      - transaction_type
+    TransactionResult:
+      type: object
+      properties:
+        reference_number:
+          type: string
+          maxLength: 40
+        transaction_type:
+          type: string
+          maxLength: 20
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        description:
+          type: string
+          nullable: true
+          maxLength: 250
+        transaction_status:
+          type: string
+          maxLength: 20
+        occurred_at:
+          type: string
+          format: date-time
+      required:
+      - amount
+      - occurred_at
+      - reference_number
+      - transaction_status
+      - transaction_type
+    TransferRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        description:
+          type: string
+          nullable: true
+          maxLength: 250
+        destination_account_number:
+          type: string
+          maxLength: 24
+          minLength: 1
+      required:
+      - amount
+      - destination_account_number
+    WithdrawalRequest:
+      type: object
+      properties:
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+        description:
+          type: string
+          nullable: true
+          maxLength: 250
+      required:
+      - amount
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"

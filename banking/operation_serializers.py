@@ -81,6 +81,26 @@ class TransactionFilterSerializer(serializers.Serializer):
         required=False,
     )
 
+    def validate(self, attrs):
+        unknown = sorted(set(self.initial_data) - set(self.fields))
+        if unknown:
+            raise serializers.ValidationError({name: "Unsupported filter." for name in unknown})
+        if attrs.get("date_from") and attrs.get("date_to") and attrs["date_from"] > attrs["date_to"]:
+            raise serializers.ValidationError({"date_from": "date_from must not exceed date_to."})
+        if attrs.get("min_amount") is not None and attrs.get("max_amount") is not None and attrs["min_amount"] > attrs["max_amount"]:
+            raise serializers.ValidationError({"min_amount": "min_amount must not exceed max_amount."})
+        allowed_types = {"DEPOSIT", "WITHDRAWAL", "TRANSFER_OUT", "TRANSFER_IN"}
+        if attrs.get("transaction_type") and attrs["transaction_type"].upper() not in allowed_types:
+            raise serializers.ValidationError({"transaction_type": "Unsupported transaction type."})
+        if attrs.get("transaction_status") and attrs["transaction_status"].upper() != "SUCCESS":
+            raise serializers.ValidationError({"transaction_status": "Unsupported transaction status."})
+        return attrs
+
+
+class BalanceResponseSerializer(serializers.Serializer):
+    account_number = serializers.CharField()
+    balance = serializers.DecimalField(max_digits=14, decimal_places=2)
+
 
 class TransactionDetailSerializer(serializers.ModelSerializer):
     account_number = serializers.CharField(

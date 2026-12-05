@@ -4,6 +4,7 @@ from .models import Transactions
 
 
 class TransactionSerializer(serializers.ModelSerializer):
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2)
     class Meta:
         model = Transactions
         fields = [
@@ -17,6 +18,7 @@ class TransactionSerializer(serializers.ModelSerializer):
 
 
 class TransactionDetailSerializer(serializers.ModelSerializer):
+    amount = serializers.DecimalField(max_digits=14, decimal_places=2)
     account_number = serializers.CharField(
         source="account.account_number",
         read_only=True,

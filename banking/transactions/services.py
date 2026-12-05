@@ -17,7 +17,7 @@ def get_customer_transactions(
     queryset = (
         Transactions.objects.filter(account__customer=customer)
         .select_related("account")
-        .order_by("-occurred_at")
+        .order_by("-occurred_at", "-transaction_id")
     )
 
     if transaction_type:

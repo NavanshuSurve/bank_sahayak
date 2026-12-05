@@ -86,7 +86,10 @@ class OperationTestBase(unittest.TestCase):
         )
 
     def _auth(self, token=None, idempotency_key=None):
-        headers = {"HTTP_AUTHORIZATION": f"Token {token or self.token.key}"}
+        headers = {
+            "HTTP_AUTHORIZATION": f"Token {token or self.token.key}",
+            "HTTP_X_BANKSAHAYAK_SERVICE_KEY": "test-only-bank-sahayak-service-key",
+        }
         if idempotency_key is not None:
             headers["HTTP_IDEMPOTENCY_KEY"] = idempotency_key
         self.client.credentials(**headers)
@@ -209,9 +212,10 @@ class ApiTests(OperationTestBase):
             {"transaction_type": "DEPOSIT"},
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(len(response.data["results"]), 1)
 
-        reference = response.data[0]["reference_number"]
+        reference = response.data["results"][0]["reference_number"]
         response = self.client.get(f"/api/transactions/{reference}/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["account_number"], self.account.account_number)
@@ -235,6 +239,7 @@ class CreateApiTests(OperationTestBase):
                 "tenure_months": 240,
             },
             format="json",
+            HTTP_IDEMPOTENCY_KEY="loan-create-operation-test",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["loan_status"], "PENDING")
@@ -254,6 +259,7 @@ class CreateApiTests(OperationTestBase):
                 "priority": "HIGH",
             },
             format="json",
+            HTTP_IDEMPOTENCY_KEY="service-request-operation-test",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 

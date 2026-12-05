@@ -35,6 +35,16 @@ class OperationError(Exception):
         if status_code is not None:
             self.status_code = status_code
 
+    @property
+    def code(self):
+        return {
+            "InsufficientFunds": "INSUFFICIENT_FUNDS",
+            "AccountInactive": "ACCOUNT_INACTIVE",
+            "CurrencyMismatch": "CURRENCY_MISMATCH",
+            "AccountNotFound": "RESOURCE_NOT_FOUND",
+            "CardAlreadyBlocked": "CARD_ALREADY_BLOCKED",
+        }.get(self.__class__.__name__, "BUSINESS_RULE_VIOLATION")
+
 
 class AccountNotFound(OperationError):
     status_code = 404

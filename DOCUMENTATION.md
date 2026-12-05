@@ -4,6 +4,13 @@ Complete reference for developers working on the Bank Sahayak project. It covers
 architecture, setup, configuration, the data model, every API endpoint, money
 movement rules, the AI assistant, testing, troubleshooting, and known gaps.
 
+For the frozen prototype handover, start with
+[docs/BACKEND_RELEASE_REPORT.md](docs/BACKEND_RELEASE_REPORT.md),
+[docs/BACKEND_SETUP_GUIDE.md](docs/BACKEND_SETUP_GUIDE.md), and
+[docs/INTERNAL_SERVICE_AUTH.md](docs/INTERNAL_SERVICE_AUTH.md). The future
+FastAPI adapter's backend capability manifest is
+[docs/integration/banking_tools.json](docs/integration/banking_tools.json).
+
 If you only read one section before your first commit, read
 [Project conventions](#15-project-conventions) and
 [Known gaps & gotchas](#14-known-gaps--gotchas).

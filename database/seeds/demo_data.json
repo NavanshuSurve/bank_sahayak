@@ -1,0 +1,35 @@
+{
+  "reference_date": "2026-12-04T12:00:00+00:00",
+  "customers": [
+    {"code": "CUST001", "full_name": "Aarav Sharma", "email": "aarav.sharma@example.test", "phone": "+1555010001", "city": "Pune"},
+    {"code": "CUST002", "full_name": "Rahul Verma", "email": "rahul.verma@example.test", "phone": "+1555010002", "city": "Jaipur"},
+    {"code": "CUST003", "full_name": "Priya Singh", "email": "priya.singh@example.test", "phone": "+1555010003", "city": "Delhi"},
+    {"code": "CUST004", "full_name": "Neha Gupta", "email": "neha.gupta@example.test", "phone": "+1555010004", "city": "Mumbai"},
+    {"code": "CUST005", "full_name": "Vikram Mehta", "email": "vikram.mehta@example.test", "phone": "+1555010005", "city": "Bengaluru"}
+  ],
+  "accounts": [
+    {"number": "SB100001", "customer": "CUST001", "type": "SAVINGS", "currency": "INR", "status": "ACTIVE", "opening_balance": "5000.00"},
+    {"number": "SB100002", "customer": "CUST001", "type": "CURRENT", "currency": "INR", "status": "ACTIVE", "opening_balance": "1500.00"},
+    {"number": "SB100003", "customer": "CUST002", "type": "SAVINGS", "currency": "INR", "status": "ACTIVE", "opening_balance": "2500.00"},
+    {"number": "SB100004", "customer": "CUST003", "type": "SAVINGS", "currency": "INR", "status": "ACTIVE", "opening_balance": "50.00"},
+    {"number": "SB100005", "customer": "CUST003", "type": "SAVINGS", "currency": "INR", "status": "ACTIVE", "opening_balance": "2000.00"},
+    {"number": "SB100006", "customer": "CUST004", "type": "SAVINGS", "currency": "USD", "status": "ACTIVE", "opening_balance": "1000.00"},
+    {"number": "SB100007", "customer": "CUST004", "type": "SAVINGS", "currency": "INR", "status": "INACTIVE", "opening_balance": "600.00"},
+    {"number": "SB100008", "customer": "CUST005", "type": "SAVINGS", "currency": "INR", "status": "ACTIVE", "opening_balance": "0.00"},
+    {"number": "SB100009", "customer": "CUST005", "type": "CURRENT", "currency": "INR", "status": "ACTIVE", "opening_balance": "1000.00"}
+  ],
+  "loans": [
+    {"customer": "CUST001", "type": "PERSONAL", "principal": "50000.00", "rate": "12.50", "tenure_months": 24, "outstanding": "42000.00", "status": "PENDING"},
+    {"customer": "CUST002", "type": "HOME", "principal": "250000.00", "rate": "8.25", "tenure_months": 120, "outstanding": "250000.00", "status": "PENDING"},
+    {"customer": "CUST003", "type": "AUTO", "principal": "80000.00", "rate": "10.75", "tenure_months": 48, "outstanding": "73500.00", "status": "PENDING"},
+    {"customer": "CUST004", "type": "PERSONAL", "principal": "30000.00", "rate": "13.00", "tenure_months": 18, "outstanding": "30000.00", "status": "PENDING"},
+    {"customer": "CUST005", "type": "EDUCATION", "principal": "120000.00", "rate": "7.50", "tenure_months": 60, "outstanding": "118000.00", "status": "PENDING"}
+  ],
+  "service_requests": [
+    {"customer": "CUST001", "ticket": "SRV-DEMO001", "category": "ACCOUNT", "description": "Request account statement", "priority": "LOW", "status": "OPEN"},
+    {"customer": "CUST002", "ticket": "SRV-DEMO002", "category": "TRANSFER", "description": "Ask about a transfer", "priority": "MEDIUM", "status": "OPEN"},
+    {"customer": "CUST003", "ticket": "SRV-DEMO003", "category": "LOAN", "description": "Request loan information", "priority": "HIGH", "status": "OPEN"},
+    {"customer": "CUST004", "ticket": "SRV-DEMO004", "category": "ACCOUNT", "description": "Update contact details", "priority": "LOW", "status": "OPEN"},
+    {"customer": "CUST005", "ticket": "SRV-DEMO005", "category": "GENERAL", "description": "Request banking assistance", "priority": "MEDIUM", "status": "OPEN"}
+  ]
+}

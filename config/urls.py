@@ -8,10 +8,13 @@ from drf_spectacular.views import (
 )
 
 from banking import auth_views
+from banking import health
 
 urlpatterns = [
-    path("auth/register/", auth_views.register_customer, name="register"),  # <--- Remove include()
-    path("auth/login/", auth_views.login, name="login"),           # <--- Remove include()
+    path("health/", health.health, name="health"),
+    path("ready/", health.readiness, name="readiness"),
+    path("auth/register/", auth_views.register_customer, name="register"),
+    path("auth/login/", auth_views.login, name="login"),
     path("admin/", admin.site.urls),
     path("api-auth/", include("rest_framework.urls")),
     path("api/", include("banking.urls")),

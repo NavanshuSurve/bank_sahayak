@@ -1,6 +1,7 @@
 
 import os
 from dotenv import load_dotenv
+from django.core.exceptions import ImproperlyConfigured
 
 from pathlib import Path
 load_dotenv()
@@ -12,13 +13,51 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-%s3-9#*c)$cz8zzc9snvod_ej#m%5jo@8s5=$gfk(bu67ajyey'
+def _env_bool(name, default=False):
+    value = os.getenv(name)
+    if value is None:
+        return default
+    normalized = value.strip().lower()
+    if normalized in {"1", "true", "yes", "on"}:
+        return True
+    if normalized in {"0", "false", "no", "off"}:
+        return False
+    raise ImproperlyConfigured(f"{name} must be a boolean value.")
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
 
-ALLOWED_HOSTS = []
+def _env_list(name, default):
+    value = os.getenv(name)
+    if value is None:
+        return list(default)
+    return [item.strip() for item in value.split(",") if item.strip()]
+
+
+def _env_int(name, default):
+    value = os.getenv(name)
+    if value is None or value == "":
+        return default
+    try:
+        return int(value)
+    except ValueError as exc:
+        raise ImproperlyConfigured(f"{name} must be an integer.") from exc
+
+
+def _env_float(name, default):
+    value = os.getenv(name)
+    if value is None or value == "":
+        return default
+    try:
+        return float(value)
+    except ValueError as exc:
+        raise ImproperlyConfigured(f"{name} must be a number.") from exc
+
+
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY must be set.")
+
+DEBUG = _env_bool("DJANGO_DEBUG", False)
+ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", ["localhost", "127.0.0.1"])
 
 
 # Application definition
@@ -139,10 +178,22 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
+    "EXCEPTION_HANDLER": "banking.exceptions.exception_handler",
+    "DEFAULT_THROTTLE_CLASSES": [
+        "banking.throttles.AuthenticatedBankingThrottle",
+    ],
     "DEFAULT_THROTTLE_RATES": {
-    "ai_chat": "20/min",
-},
+        "login": os.getenv("THROTTLE_LOGIN", "10/min"),
+        "registration": os.getenv("THROTTLE_REGISTRATION", "5/min"),
+        "banking": os.getenv("THROTTLE_BANKING", "120/min"),
+        "financial_mutation": os.getenv("THROTTLE_FINANCIAL_MUTATION", "20/min"),
+        "ai_chat": os.getenv("THROTTLE_AI_CHAT", "20/min"),
+    },
+    "DEFAULT_PAGINATION_CLASS": "banking.pagination.BankingPageNumberPagination",
 }
+
+API_PAGE_SIZE = _env_int("API_PAGE_SIZE", 20)
+API_MAX_PAGE_SIZE = _env_int("API_MAX_PAGE_SIZE", 100)
 
 SPECTACULAR_SETTINGS = {
     'TITLE': 'Bank Sahayak',
@@ -160,16 +211,24 @@ AI_API_KEY = os.getenv("AI_API_KEY")
 
 AI_API_BASE = os.getenv("AI_API_BASE") or None
 
-AI_TIMEOUT = int(os.getenv("AI_TIMEOUT", "30"))
+AI_TIMEOUT = _env_int("AI_TIMEOUT", 30)
 
-AI_MAX_TOKENS = int(os.getenv("AI_MAX_TOKENS", "1024"))
+AI_MAX_TOKENS = _env_int("AI_MAX_TOKENS", 1024)
 
-AI_TEMPERATURE = float(os.getenv("AI_TEMPERATURE", "0.2"))
+AI_TEMPERATURE = _env_float("AI_TEMPERATURE", 0.2)
 
-AI_MAX_TOOL_ROUNDS = int(
-    os.getenv("AI_MAX_TOOL_ROUNDS", "3")
-)
+AI_MAX_TOOL_ROUNDS = _env_int("AI_MAX_TOOL_ROUNDS", 3)
 
-AI_MAX_TOOL_CALLS = int(
-    os.getenv("AI_MAX_TOOL_CALLS", "5")
-)
+AI_MAX_TOOL_CALLS = _env_int("AI_MAX_TOOL_CALLS", 5)
+
+ALLOW_PUBLIC_REGISTRATION = _env_bool("ALLOW_PUBLIC_REGISTRATION", False)
+ENABLE_LEGACY_AI = _env_bool("ENABLE_LEGACY_AI", False)
+
+# The FastAPI orchestration service must present this separate secret for
+# sensitive agent-controlled operations. Missing configuration fails closed.
+BANK_SAHAYAK_SERVICE_KEY = os.getenv("BANK_SAHAYAK_SERVICE_KEY", "")
+REQUIRE_INTERNAL_SERVICE_AUTH = _env_bool("REQUIRE_INTERNAL_SERVICE_AUTH", True)
+
+SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", False)
+CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", False)
+SECURE_SSL_REDIRECT = _env_bool("SECURE_SSL_REDIRECT", False)

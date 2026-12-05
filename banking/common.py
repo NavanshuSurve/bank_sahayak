@@ -4,6 +4,13 @@ from rest_framework import status
 from rest_framework.response import Response
 
 
+def error_response(detail, http_status, code, errors=None):
+    return Response(
+        {"code": code, "detail": detail, "errors": errors or {}},
+        status=http_status,
+    )
+
+
 def get_linked_customer(request):
     """Return the banking customer linked to the authenticated user."""
     profile = getattr(request.user, "customer_profile", None)
@@ -22,15 +29,13 @@ def check_customer_access(request, customer_code):
     customer = get_linked_customer(request)
 
     if customer is None:
-        return None, Response(
-            {"detail": "No banking customer is linked to this login."},
-            status=status.HTTP_403_FORBIDDEN,
+        return None, error_response(
+            "No banking customer is linked to this login.",
+            status.HTTP_403_FORBIDDEN,
+            "PERMISSION_DENIED",
         )
 
     if customer.customer_code != customer_code:
-        return None, Response(
-            {"detail": "Not found."},
-            status=status.HTTP_404_NOT_FOUND,
-        )
+        return None, error_response("Not found.", status.HTTP_404_NOT_FOUND, "RESOURCE_NOT_FOUND")
 
     return customer, None

@@ -9,6 +9,8 @@ urlpatterns = [
     path("", include("banking.transactions.urls")),
     path("", include("banking.loans.urls")),
     path("", include("banking.service_requests.urls")),
+    path("", include("banking.cards.urls")),
+    path("", include("banking.beneficiaries.urls")),
 ]
 
 
