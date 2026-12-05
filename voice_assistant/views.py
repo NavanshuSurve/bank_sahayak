@@ -1,0 +1,168 @@
+
+import logging
+import os
+import tempfile
+
+from django.core.exceptions import ObjectDoesNotExist
+from rest_framework import status
+from rest_framework.decorators import api_view, permission_classes, parser_classes
+from rest_framework.parsers import MultiPartParser, FormParser
+from rest_framework.permissions import IsAuthenticated
+from rest_framework.response import Response
+
+from .serializers import (
+    VoiceTranscriptionSerializer,
+    VoiceChatSerializer,
+)
+from .services.voice_service import (
+    transcribe_voice,
+    chat_with_voice,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def save_temporary_audio(audio_file):
+    """
+    Save uploaded audio to a temporary file.
+    Returns the temporary file path.
+    """
+    suffix = os.path.splitext(audio_file.name)[1] or ".audio"
+
+    temp_file = tempfile.NamedTemporaryFile(
+        suffix=suffix,
+        delete=False,
+    )
+
+    try:
+        for chunk in audio_file.chunks():
+            temp_file.write(chunk)
+
+        temp_file.close()
+        return temp_file.name
+
+    except Exception:
+        temp_file.close()
+        if os.path.exists(temp_file.name):
+            os.remove(temp_file.name)
+        raise
+
+
+def remove_temporary_audio(audio_path):
+    """Remove temporary audio after processing."""
+    if audio_path and os.path.exists(audio_path):
+        os.remove(audio_path)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
+def voice_transcribe(request):
+    serializer = VoiceTranscriptionSerializer(data=request.data)
+
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    audio_path = None
+
+    try:
+        audio_path = save_temporary_audio(
+            serializer.validated_data["audio"]
+        )
+
+        result = transcribe_voice(
+            audio_path=audio_path,
+            language=serializer.validated_data.get("language"),
+        )
+
+        return Response(
+            {
+                "success": True,
+                "transcript": result["text"],
+                "language": result["language"],
+                "language_probability": result["language_probability"],
+                "duration": result["duration"],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    except Exception:
+        logger.exception("Voice transcription failed")
+
+        return Response(
+            {
+                "success": False,
+                "error": "Audio transcription failed.",
+            },
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    finally:
+        remove_temporary_audio(audio_path)
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+@parser_classes([MultiPartParser, FormParser])
+def voice_chat(request):
+    serializer = VoiceChatSerializer(data=request.data)
+
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    audio_path = None
+
+    try:
+        # Resolve customer using the authenticated user.
+        customer = request.user.customer_profile.customer
+
+        audio_path = save_temporary_audio(
+            serializer.validated_data["audio"]
+        )
+
+        result = chat_with_voice(
+            audio_path=audio_path,
+            customer=customer,
+            language=serializer.validated_data.get("language"),
+        )
+
+        return Response(
+            {
+                "success": True,
+                "transcript": result["transcript"],
+                "language": result["language"],
+                "language_probability": result["language_probability"],
+                "ai_response": result["ai_response"],
+                "tool_results": result["tool_results"],
+            },
+            status=status.HTTP_200_OK,
+        )
+
+    except ObjectDoesNotExist:
+        return Response(
+            {
+                "success": False,
+                "error": "Customer profile not found.",
+            },
+            status=status.HTTP_404_NOT_FOUND,
+        )
+
+    except Exception:
+        logger.exception("Voice chat processing failed")
+
+        return Response(
+            {
+                "success": False,
+                "error": "Voice chat processing failed.",
+            },
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+
+    finally:
+        remove_temporary_audio(audio_path)

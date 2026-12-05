@@ -3,6 +3,8 @@ import logging
 from django.conf import settings
 from litellm import completion
 
+
+
 from .exceptions import AIServiceError
 
 
@@ -17,21 +19,22 @@ def generate_response(messages, tools=None):
     """
 
     model = f"{settings.AI_PROVIDER}/{settings.AI_MODEL}"
+    max_tokens = settings.AI_MAX_TOKENS
 
     params = {
-    "model": model,
-    "messages": messages,
-    "timeout": settings.AI_TIMEOUT,
-    "max_tokens": 128,
-    "temperature": settings.AI_TEMPERATURE,
-    "extra_body": {
-        "think": False,
-        "keep_alive": "10m",
-        "options": {
-            "num_predict": 128,
+        "model": model,
+        "messages": messages,
+        "timeout": settings.AI_TIMEOUT,
+        "max_tokens": max_tokens,
+        "temperature": settings.AI_TEMPERATURE,
+        "extra_body": {
+            "think": False,
+            "keep_alive": "10m",
+            "options": {
+                "num_predict": max_tokens,
+            },
         },
-    },
-}
+    }
 
     if settings.AI_API_KEY:
         params["api_key"] = settings.AI_API_KEY

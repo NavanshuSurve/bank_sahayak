@@ -11,7 +11,7 @@ from .prompts import SYSTEM_PROMPT
 from .exceptions import AIServiceError, ToolExecutionError
 from .tools.registry import get_tool_definitions
 from .tools.executor import execute_tool
-
+from .response_formatter import format_transactions
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +76,12 @@ def run_chat(user_message, customer):
             raise AIServiceError("Invalid AI response.")
 
         assistant_message = response.choices[0].message
+        
+        print("\n[DEBUG] AI finish reason:",
+      response.choices[0].finish_reason, flush=True)
+
+        print("[DEBUG] AI raw content:",
+            repr(assistant_message.content), flush=True)
 
         tool_calls = assistant_message.tool_calls or []
 
@@ -99,6 +105,19 @@ def run_chat(user_message, customer):
 
             reply = assistant_message.content
 
+            # Use deterministic formatting for transaction results.
+            for tool_result in tool_results:
+                if tool_result["tool"] == "get_transactions":
+                    transactions = tool_result["data"].get(
+                        "transactions", []
+                    )
+
+                    reply = format_transactions(
+                        transactions=transactions,
+                        user_message=user_message,
+                    )
+
+                    break
             if not reply or not reply.strip():
                 raise AIServiceError("Empty AI response.")
 

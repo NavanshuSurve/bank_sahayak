@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "rest_framework.authtoken",
     'banking',
     'ai',
+    "voice_assistant",
     'drf_spectacular',
 ]
 
