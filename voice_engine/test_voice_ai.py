@@ -1,8 +1,12 @@
 
 import os
+import sys
 import django
 
 from pathlib import Path
+
+# Hindi transcripts cannot be printed through the default cp1252 console.
+sys.stdout.reconfigure(encoding="utf-8")
 
 os.environ.setdefault(
     "DJANGO_SETTINGS_MODULE",
