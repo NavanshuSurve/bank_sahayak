@@ -59,6 +59,28 @@ if not SECRET_KEY:
 DEBUG = _env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = _env_list("DJANGO_ALLOWED_HOSTS", ["localhost", "127.0.0.1"])
 
+# Frontend origins allowed to call the API directly (cross-origin). The
+# bundled frontend normally uses its same-origin proxy, so this is a safety
+# net for direct calls to Django. Token auth is used, not cookies.
+CORS_ALLOWED_ORIGINS = _env_list(
+    "CORS_ALLOWED_ORIGINS",
+    ["http://127.0.0.1:3000", "http://localhost:3000"],
+)
+CORS_ALLOW_HEADERS = [
+    "accept",
+    "accept-encoding",
+    "authorization",
+    "content-type",
+    "dnt",
+    "idempotency-key",
+    "origin",
+    "user-agent",
+    "x-csrftoken",
+    "x-requested-with",
+    "x-banksahayak-service-key",
+]
+CORS_ALLOW_CREDENTIALS = False
+
 
 # Application definition
 
@@ -71,6 +93,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     "rest_framework",
     "rest_framework.authtoken",
+    "corsheaders",
     'banking',
     'ai',
     "voice_assistant",
@@ -79,6 +102,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    "corsheaders.middleware.CorsMiddleware",
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

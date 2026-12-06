@@ -1,12 +1,15 @@
 
 import json
 import logging
+import re
 import time
 
 from django.conf import settings
 from django.core.serializers.json import DjangoJSONEncoder
 
 from .services import generate_response
+from config.languages import HINGLISH_LABEL, LANGUAGE_LABELS
+
 from .prompts import SYSTEM_PROMPT
 from .exceptions import AIServiceError, ToolExecutionError
 from .tools.registry import get_tool_definitions
@@ -30,7 +33,54 @@ def _looks_like_json(reply):
     return True
 
 
-def _interpret_tool_results(messages):
+_HINGLISH_MARKERS = {
+    "aapke", "batao", "chahiye", "dikha", "dikhao", "hai", "hain", "ka",
+    "ke", "ki", "mere", "mera", "meri", "mujhe", "kaunsa",
+}
+
+# Language labels live in config.languages (shared with TTS/serializers).
+
+def _has_devanagari(text):
+    return any("\u0900" <= char <= "\u097f" for char in (text or ""))
+
+
+def _resolve_response_language(user_message, language=None):
+    """Return (code, label) for the language the reply should be in.
+
+    Resolution order:
+    1. An explicit "hinglish" preference (a human UI choice, never a
+       Whisper code) always wins.
+    2. An explicit supported Indian-language code ("hi", "mr", "bn", …)
+       or a Whisper-detected code of the same set.
+    3. Devanagari script without a specific code: Hindi (covers the
+       common case where STT was forced to English but still produced
+       Devanagari), and it overrides an "en" detected code.
+    4. "auto"/missing: Roman Hinglish detection, then English.
+    Unsupported codes fall back to English.
+    """
+    normalized = language.strip().lower() if isinstance(language, str) else ""
+
+    if normalized == "hinglish":
+        return "hinglish", HINGLISH_LABEL
+
+    if normalized in LANGUAGE_LABELS and normalized != "en":
+        return normalized, LANGUAGE_LABELS[normalized]
+
+    if _has_devanagari(user_message):
+        return "hi", LANGUAGE_LABELS["hi"]
+
+    if normalized == "en":
+        return "en", LANGUAGE_LABELS["en"]
+
+    if normalized in ("", "auto"):
+        words = re.findall(r"[a-z']+", (user_message or "").lower())
+        if sum(word in _HINGLISH_MARKERS for word in words) >= 2:
+            return "hinglish", HINGLISH_LABEL
+
+    return "en", LANGUAGE_LABELS["en"]
+
+
+def _interpret_tool_results(messages, language_label="English"):
     """Ask the model for a natural-language answer after tool results.
 
     Returns None when the model fails or still answers with JSON, so the
@@ -41,8 +91,9 @@ def _interpret_tool_results(messages):
         "role": "user",
         "content": (
             "Answer my previous question in 1-3 short, friendly, natural "
-            "sentences using the information above. Do not output JSON, "
-            "code blocks, field names or raw tool data."
+            f"sentences in {language_label} (the language of the "
+            "customer's previous question) using the information above. "
+            "Do not output JSON, code blocks, field names or raw tool data."
         ),
     })
 
@@ -62,10 +113,14 @@ def _interpret_tool_results(messages):
     return content.strip()
 
 
-def run_chat(user_message, customer):
+def run_chat(user_message, customer, language=None):
     """
     Manage the complete AI tool-calling lifecycle.
     Includes terminal timing diagnostics.
+
+    ``language`` is the customer's spoken/preferred response language
+    ("hi", "hinglish", "en", "auto" or None). The reply — including
+    deterministic formatting — is produced in that language.
     """
 
     total_start = time.perf_counter()
@@ -74,10 +129,28 @@ def run_chat(user_message, customer):
     print("BANK SAHAYAK AI REQUEST STARTED", flush=True)
     print("=" * 55, flush=True)
 
+    response_language, response_language_label = _resolve_response_language(
+        user_message, language
+    )
+    print(
+        f"[INFO] Response language: {response_language} "
+        f"({response_language_label})",
+        flush=True,
+    )
+
+    system_prompt = SYSTEM_PROMPT + (
+        "\n\nRESPONSE LANGUAGE (mandatory): Reply entirely in "
+        f"{response_language_label}, the language of the customer's "
+        "latest message. Use that language for the whole reply, including "
+        "headings and field labels (translate labels such as Amount, "
+        "Date and Status). Do not switch to English unless the customer "
+        "message is in English."
+    )
+
     messages = [
         {
             "role": "system",
-            "content": SYSTEM_PROMPT,
+            "content": system_prompt,
         },
         {
             "role": "user",
@@ -126,8 +199,15 @@ def run_chat(user_message, customer):
         print("\n[DEBUG] AI finish reason:",
       response.choices[0].finish_reason, flush=True)
 
+        # ASCII-escaped so non-Latin replies (e.g. Hindi) cannot crash
+        # logging on consoles with a legacy encoding such as cp1252.
         print("[DEBUG] AI raw content:",
-            repr(assistant_message.content), flush=True)
+            repr(assistant_message.content).encode(
+                "ascii", "backslashreplace"
+            ).decode("ascii")
+            if assistant_message.content
+            else assistant_message.content,
+            flush=True)
 
         tool_calls = assistant_message.tool_calls or []
 
@@ -152,8 +232,15 @@ def run_chat(user_message, customer):
             reply = assistant_message.content
 
             # Use deterministic formatting for transaction results.
+            # Only en/hi/hinglish have templates; for other Indian
+            # languages the model's own reply (already instructed to be
+            # in that language) is kept instead of an English template.
             for tool_result in tool_results:
-                if tool_result["tool"] == "get_transactions":
+                if tool_result["tool"] == "get_transactions" and response_language in (
+                    "en",
+                    "hi",
+                    "hinglish",
+                ):
                     transactions = tool_result["data"].get(
                         "transactions", []
                     )
@@ -161,6 +248,7 @@ def run_chat(user_message, customer):
                     reply = format_transactions(
                         transactions=transactions,
                         user_message=user_message,
+                        language=response_language,
                     )
 
                     break
@@ -169,12 +257,14 @@ def run_chat(user_message, customer):
             # Ask the model to interpret the tool data once, then fall back
             # to deterministic formatting if that does not help.
             if tool_results and (not reply or _looks_like_json(reply)):
-                interpreted = _interpret_tool_results(messages)
+                interpreted = _interpret_tool_results(
+                    messages, response_language_label
+                )
 
                 if interpreted:
                     reply = interpreted
 
-            reply = format_json_reply(reply)
+            reply = format_json_reply(reply, language=response_language)
 
             if not reply or not reply.strip():
                 raise AIServiceError("Empty AI response.")
@@ -190,6 +280,7 @@ def run_chat(user_message, customer):
             return {
                 "reply": reply,
                 "tool_results": tool_results,
+                "language": response_language,
             }
 
         # Enforce execution limits.

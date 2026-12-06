@@ -1,6 +1,7 @@
 Django==6.1.2
 djangorestframework==3.18.3
 drf-spectacular==0.30.0
+django-cors-headers==4.9.0
 litellm==1.112.1
 psycopg[binary]==3.3.6
 python-dotenv==1.2.4
@@ -8,5 +9,6 @@ python-dotenv==1.2.4
 # Voice assistant (speech-to-text). This pulls in ctranslate2, av,
 # onnxruntime, tokenizers and huggingface_hub.
 faster-whisper==1.2.1
+edge-tts==7.4.2
 # For NVIDIA GPU acceleration, also install the matching
 # nvidia-cublas-cu12 / nvidia-cudnn-cu12 / nvidia-cuda-nvrtc-cu12 wheels.

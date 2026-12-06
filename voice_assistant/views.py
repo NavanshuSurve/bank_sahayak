@@ -3,6 +3,7 @@ import logging
 import os
 import tempfile
 
+from django.http import HttpResponse
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes, parser_classes
@@ -11,15 +12,18 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 from ai.exceptions import AIServiceError
+from voice_engine.text_to_speech import UnsupportedTTSLanguageError
 from banking.common import get_linked_customer
 
 from .serializers import (
     VoiceTranscriptionSerializer,
     VoiceChatSerializer,
+    VoiceSpeechSerializer,
 )
 from .services.voice_service import (
     transcribe_voice,
     chat_with_voice,
+    synthesize_voice,
 )
 
 logger = logging.getLogger(__name__)
@@ -106,6 +110,58 @@ def voice_transcribe(request):
 
     finally:
         remove_temporary_audio(audio_path)
+
+
+@extend_schema(request=VoiceSpeechSerializer)
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def voice_speak(request):
+    """Synthesize assistant text (in the customer's language) to MP3."""
+    serializer = VoiceSpeechSerializer(data=request.data)
+
+    if not serializer.is_valid():
+        return Response(
+            serializer.errors,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    try:
+        audio = synthesize_voice(
+            text=serializer.validated_data["text"],
+            language=serializer.validated_data.get("language"),
+        )
+    except UnsupportedTTSLanguageError as exc:
+        return Response(
+            {
+                "success": False,
+                "code": "TTS_LANGUAGE_UNSUPPORTED",
+                "error": str(exc) or "Speech is not available for this language yet.",
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    except ValueError as exc:
+        return Response(
+            {
+                "success": False,
+                "error": str(exc) or "Invalid speech request.",
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    except Exception:
+        # Never log the text itself: replies can contain account data.
+        logger.exception("Speech synthesis failed")
+        return Response(
+            {
+                "success": False,
+                "error": "Speech synthesis is temporarily unavailable.",
+            },
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
+    response = HttpResponse(audio, content_type="audio/mpeg")
+    response["Content-Disposition"] = 'inline; filename="speech.mp3"'
+    response["Cache-Control"] = "no-store"
+    return response
 
 
 @extend_schema(request=VoiceChatSerializer)

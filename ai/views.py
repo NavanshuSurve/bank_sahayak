@@ -63,6 +63,7 @@ def chat(request):
         result = run_chat(
             user_message=serializer.validated_data["message"],
             customer=customer,
+            language=serializer.validated_data.get("language"),
         )
 
     except AIServiceError:
