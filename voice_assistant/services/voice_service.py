@@ -19,9 +19,10 @@ def synthesize_voice(text, language=None):
     return synthesize_speech(text=text, language=language)
 
 
-def chat_with_voice(audio_path, customer, language=None):
+def chat_with_voice(audio_path, customer, language=None, history=None):
     return process_voice_message(
         audio_path=audio_path,
         customer=customer,
         language=language,
+        history=history,
     )

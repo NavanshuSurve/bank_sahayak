@@ -1,7 +1,7 @@
 import json
 import logging
 
-from ai.exceptions import ToolExecutionError
+from ai.exceptions import ToolInputError
 
 from .registry import TOOL_REGISTRY
 
@@ -49,14 +49,18 @@ def execute_tool(tool_name, raw_arguments, customer):
     )
 
     if unknown_fields:
-        raise ToolExecutionError(
-            "Unexpected tool arguments."
+        raise ToolInputError(
+            "Unexpected arguments: "
+            + ", ".join(sorted(unknown_fields))
+            + "."
         )
 
     # 5. Validate permitted arguments.
     if not serializer.is_valid():
-        raise ToolExecutionError(
-            "Tool argument validation failed."
+        raise ToolInputError(
+            "Invalid or missing fields: "
+            + ", ".join(sorted(serializer.errors))
+            + "."
         )
 
     # 6. Execute with server-controlled identity.

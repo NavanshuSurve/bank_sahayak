@@ -1,5 +1,7 @@
 
 import os
+from decimal import Decimal
+
 from dotenv import load_dotenv
 from django.core.exceptions import ImproperlyConfigured
 
@@ -212,6 +214,7 @@ REST_FRAMEWORK = {
         "banking": os.getenv("THROTTLE_BANKING", "120/min"),
         "financial_mutation": os.getenv("THROTTLE_FINANCIAL_MUTATION", "20/min"),
         "ai_chat": os.getenv("THROTTLE_AI_CHAT", "20/min"),
+        "approval": os.getenv("THROTTLE_APPROVAL", "10/min"),
     },
     "DEFAULT_PAGINATION_CLASS": "banking.pagination.BankingPageNumberPagination",
 }
@@ -245,6 +248,8 @@ AI_MAX_TOOL_ROUNDS = _env_int("AI_MAX_TOOL_ROUNDS", 3)
 
 AI_MAX_TOOL_CALLS = _env_int("AI_MAX_TOOL_CALLS", 5)
 
+AI_MAX_HISTORY_TURNS = _env_int("AI_MAX_HISTORY_TURNS", 12)
+
 ALLOW_PUBLIC_REGISTRATION = _env_bool("ALLOW_PUBLIC_REGISTRATION", False)
 ENABLE_LEGACY_AI = _env_bool("ENABLE_LEGACY_AI", False)
 
@@ -252,6 +257,29 @@ ENABLE_LEGACY_AI = _env_bool("ENABLE_LEGACY_AI", False)
 # sensitive agent-controlled operations. Missing configuration fails closed.
 BANK_SAHAYAK_SERVICE_KEY = os.getenv("BANK_SAHAYAK_SERVICE_KEY", "")
 REQUIRE_INTERNAL_SERVICE_AUTH = _env_bool("REQUIRE_INTERNAL_SERVICE_AUTH", True)
+
+# Human-in-the-loop approval workflow for AI-initiated banking writes.
+# The OTP delivery backend is pluggable: the console backend is for local
+# development and prints the code to the server console. The fixed demo code
+# is honoured only by that console backend.
+APPROVAL_OTP_BACKEND = os.getenv(
+    "APPROVAL_OTP_BACKEND",
+    "banking.approvals.otp.ConsoleOTPBackend",
+)
+APPROVAL_DEV_OTP_CODE = os.getenv(
+    "APPROVAL_DEV_OTP_CODE",
+    "123456" if DEBUG else "",
+)
+APPROVAL_OTP_TTL_SECONDS = _env_int("APPROVAL_OTP_TTL_SECONDS", 300)
+APPROVAL_OTP_MAX_ATTEMPTS = _env_int("APPROVAL_OTP_MAX_ATTEMPTS", 5)
+APPROVAL_OTP_MAX_SENDS = _env_int("APPROVAL_OTP_MAX_SENDS", 3)
+APPROVAL_AUTH_MAX_ATTEMPTS = _env_int("APPROVAL_AUTH_MAX_ATTEMPTS", 5)
+APPROVAL_MAX_OPERATION_AMOUNT = Decimal(
+    os.getenv("APPROVAL_MAX_OPERATION_AMOUNT", "50000")
+)
+APPROVAL_DAILY_OPERATION_LIMIT = Decimal(
+    os.getenv("APPROVAL_DAILY_OPERATION_LIMIT", "100000")
+)
 
 SESSION_COOKIE_SECURE = _env_bool("SESSION_COOKIE_SECURE", False)
 CSRF_COOKIE_SECURE = _env_bool("CSRF_COOKIE_SECURE", False)

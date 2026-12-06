@@ -31,6 +31,23 @@ from .transactions import (
     get_transaction_details,
     get_transactions,
 )
+from .write_operations import (
+    BLOCK_CARD_DEFINITION,
+    CREATE_LOAN_REQUEST_DEFINITION,
+    CREATE_SERVICE_REQUEST_DEFINITION,
+    TRANSFER_MONEY_DEFINITION,
+    WITHDRAW_MONEY_DEFINITION,
+    BlockCardArguments,
+    CreateLoanRequestArguments,
+    CreateServiceRequestArguments,
+    TransferMoneyArguments,
+    WithdrawMoneyArguments,
+    block_card,
+    create_loan_request,
+    create_service_request,
+    transfer_money,
+    withdraw_money,
+)
 
 
 TOOL_REGISTRY = {
@@ -68,6 +85,31 @@ TOOL_REGISTRY = {
         "definition": GET_TRANSACTION_DETAILS_DEFINITION,
         "handler": get_transaction_details,
         "serializer": GetTransactionDetailsArguments,
+    },
+    "transfer_money": {
+        "definition": TRANSFER_MONEY_DEFINITION,
+        "handler": transfer_money,
+        "serializer": TransferMoneyArguments,
+    },
+    "withdraw_money": {
+        "definition": WITHDRAW_MONEY_DEFINITION,
+        "handler": withdraw_money,
+        "serializer": WithdrawMoneyArguments,
+    },
+    "block_card": {
+        "definition": BLOCK_CARD_DEFINITION,
+        "handler": block_card,
+        "serializer": BlockCardArguments,
+    },
+    "create_loan_request": {
+        "definition": CREATE_LOAN_REQUEST_DEFINITION,
+        "handler": create_loan_request,
+        "serializer": CreateLoanRequestArguments,
+    },
+    "create_service_request": {
+        "definition": CREATE_SERVICE_REQUEST_DEFINITION,
+        "handler": create_service_request,
+        "serializer": CreateServiceRequestArguments,
     },
 }
 

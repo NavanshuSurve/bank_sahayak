@@ -25,3 +25,9 @@ class AuthenticatedBankingThrottle(UserRateThrottle):
 
 class FinancialMutationThrottle(UserRateThrottle):
     scope = "financial_mutation"
+
+
+class ApprovalVerificationThrottle(UserRateThrottle):
+    """Limits password/OTP attempts against approval requests."""
+
+    scope = "approval"

@@ -1,4 +1,5 @@
 
+import json
 import logging
 import os
 import tempfile
@@ -59,6 +60,30 @@ def remove_temporary_audio(audio_path):
     """Remove temporary audio after processing."""
     if audio_path and os.path.exists(audio_path):
         os.remove(audio_path)
+
+
+def parse_history(raw):
+    """Parse the client-supplied conversation history for voice chat.
+
+    Only user/assistant text turns are kept. The raw field is a JSON string
+    because the voice endpoint is multipart.
+    """
+    if not raw:
+        return []
+    try:
+        turns = json.loads(raw)
+    except (TypeError, json.JSONDecodeError):
+        raise ValueError("Invalid conversation history.")
+    if not isinstance(turns, list):
+        raise ValueError("Invalid conversation history.")
+    return [
+        {"role": turn["role"], "content": turn["content"]}
+        for turn in turns
+        if isinstance(turn, dict)
+        and turn.get("role") in ("user", "assistant")
+        and isinstance(turn.get("content"), str)
+        and turn["content"].strip()
+    ]
 
 
 @extend_schema(request=VoiceTranscriptionSerializer)
@@ -200,6 +225,7 @@ def voice_chat(request):
             audio_path=audio_path,
             customer=customer,
             language=serializer.validated_data.get("language"),
+            history=parse_history(serializer.validated_data.get("history")),
         )
 
         return Response(

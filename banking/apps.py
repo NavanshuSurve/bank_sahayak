@@ -16,3 +16,4 @@ class BankingConfig(AppConfig):
         )
         from .cards import models as cards_models  # noqa: F401
         from .beneficiaries import models as beneficiaries_models  # noqa: F401
+        from .approvals import models as approvals_models  # noqa: F401

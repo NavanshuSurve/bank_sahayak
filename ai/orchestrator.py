@@ -11,7 +11,7 @@ from .services import generate_response
 from config.languages import HINGLISH_LABEL, LANGUAGE_LABELS
 
 from .prompts import SYSTEM_PROMPT
-from .exceptions import AIServiceError, ToolExecutionError
+from .exceptions import AIServiceError, ToolExecutionError, ToolInputError
 from .tools.registry import get_tool_definitions
 from .tools.executor import execute_tool
 from .response_formatter import format_json_reply, format_transactions
@@ -113,7 +113,7 @@ def _interpret_tool_results(messages, language_label="English"):
     return content.strip()
 
 
-def run_chat(user_message, customer, language=None):
+def run_chat(user_message, customer, language=None, history=None):
     """
     Manage the complete AI tool-calling lifecycle.
     Includes terminal timing diagnostics.
@@ -121,6 +121,10 @@ def run_chat(user_message, customer, language=None):
     ``language`` is the customer's spoken/preferred response language
     ("hi", "hinglish", "en", "auto" or None). The reply — including
     deterministic formatting — is produced in that language.
+
+    ``history`` is the prior chat turns ({role, content}) supplied by the
+    client. Only user/assistant text is accepted; tool payloads and approval
+    secrets are never part of it.
     """
 
     total_start = time.perf_counter()
@@ -152,11 +156,27 @@ def run_chat(user_message, customer, language=None):
             "role": "system",
             "content": system_prompt,
         },
-        {
-            "role": "user",
-            "content": user_message,
-        },
     ]
+
+    history_limit = getattr(settings, "AI_MAX_HISTORY_TURNS", 12)
+    recent_turns = (
+        (history or [])[-history_limit:]
+        if history_limit > 0
+        else []
+    )
+    for turn in recent_turns:
+        role = turn.get("role")
+        content = (turn.get("content") or "").strip()
+        if role in ("user", "assistant") and content:
+            messages.append({
+                "role": role,
+                "content": content[:4000],
+            })
+
+    messages.append({
+        "role": "user",
+        "content": user_message,
+    })
 
     print("[INFO] Customer message received", flush=True)
 
@@ -345,7 +365,7 @@ def run_chat(user_message, customer, language=None):
                     "data": result,
                 })
 
-            except ToolExecutionError:
+            except ToolExecutionError as exc:
 
                 tool_elapsed = time.perf_counter() - tool_start
 
@@ -362,6 +382,8 @@ def run_chat(user_message, customer, language=None):
                 result = {
                     "error": "Tool request rejected."
                 }
+                if isinstance(exc, ToolInputError):
+                    result["hint"] = str(exc)
 
             # Return tool result to AI.
             messages.append({

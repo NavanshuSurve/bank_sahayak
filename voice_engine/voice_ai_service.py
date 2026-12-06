@@ -7,7 +7,7 @@ from ai.orchestrator import run_chat
 from voice_engine.speech_to_text import transcribe_audio
 
 
-def process_voice_message(audio_path, customer, language=None):
+def process_voice_message(audio_path, customer, language=None, history=None):
     """
     Convert customer speech into text and process it
     through the existing Bank Sahayak AI agent.
@@ -38,6 +38,7 @@ def process_voice_message(audio_path, customer, language=None):
         user_message=user_message,
         customer=customer,
         language=response_language,
+        history=history,
     )
 
     # Step 3: Return combined result
