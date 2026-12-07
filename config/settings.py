@@ -256,6 +256,31 @@ AI_MAX_TOOL_CALLS = _env_int("AI_MAX_TOOL_CALLS", 5)
 
 AI_MAX_HISTORY_TURNS = _env_int("AI_MAX_HISTORY_TURNS", 12)
 
+# Help-guide retrieval (RAG). The vector index is built from
+# docs/HELP_GUIDE.txt by: python manage.py build_help_index
+AI_EMBEDDING_PROVIDER = os.getenv("AI_EMBEDDING_PROVIDER", AI_PROVIDER)
+
+AI_EMBEDDING_MODEL = os.getenv(
+    "AI_EMBEDDING_MODEL",
+    (
+        "nomic-embed-text"
+        if AI_EMBEDDING_PROVIDER == "ollama"
+        else "text-embedding-3-small"
+    ),
+)
+
+HELP_GUIDE_PATH = os.getenv(
+    "HELP_GUIDE_PATH",
+    str(BASE_DIR / "docs" / "HELP_GUIDE.txt"),
+)
+
+HELP_VECTOR_DB_PATH = os.getenv(
+    "HELP_VECTOR_DB_PATH",
+    str(BASE_DIR / "ai" / "knowledge" / "help_vectors.sqlite3"),
+)
+
+HELP_RETRIEVAL_TOP_K = _env_int("HELP_RETRIEVAL_TOP_K", 3)
+
 ALLOW_PUBLIC_REGISTRATION = _env_bool("ALLOW_PUBLIC_REGISTRATION", False)
 ENABLE_LEGACY_AI = _env_bool("ENABLE_LEGACY_AI", False)
 

@@ -7,3 +7,4 @@ database/.demo_credentials.json
 __pycache__/
 *.py[cod]
 .pytest_cache/
+ai/knowledge/*.sqlite3

@@ -79,13 +79,38 @@ def get_user_for_customer(customer):
 
 
 def create_approval(*, customer, operation, payload, channel="chat"):
-    """Create a pending approval owned by the customer's login."""
+    """Create a pending approval owned by the customer's login.
+
+    An unexpired pending approval for the same operation and payload is
+    reused, so a duplicated model action cannot show the customer two
+    approval windows for one instruction.
+    """
     spec = get_operation(operation)
     normalized = _json_safe(payload)
     run_preflight(operation, normalized, customer)
     user = get_user_for_customer(customer)
+    payload_hash = request_fingerprint(operation, normalized)
 
     with transaction.atomic():
+        # Serialize approval creation per user so two concurrent
+        # identical requests cannot both create a pending approval.
+        get_user_model().objects.select_for_update().get(pk=user.pk)
+
+        existing = (
+            ApprovalRequest.objects
+            .filter(
+                user=user,
+                operation=operation,
+                payload_hash=payload_hash,
+                status=ApprovalRequest.Status.PENDING,
+                expires_at__gt=timezone.now(),
+            )
+            .order_by("created_at")
+            .first()
+        )
+        if existing is not None:
+            return existing
+
         approval = ApprovalRequest.objects.create(
             user=user,
             customer=customer,
@@ -93,7 +118,7 @@ def create_approval(*, customer, operation, payload, channel="chat"):
             risk_tier=spec["risk_tier"],
             channel=channel,
             payload=normalized,
-            payload_hash=request_fingerprint(operation, normalized),
+            payload_hash=payload_hash,
             expires_at=timezone.now() + get_expiry_delta(operation),
         )
         _event(approval, ApprovalEvent.Type.CREATED, actor=user)

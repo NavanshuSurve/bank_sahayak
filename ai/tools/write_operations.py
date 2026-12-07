@@ -261,6 +261,12 @@ class BlockCardArguments(serializers.Serializer):
 
 def block_card(customer, card_last_four, reason, card_label=None):
     card = _match_card(customer, card_last_four, card_label)
+    if card.status == BankCard.Status.BLOCKED:
+        raise ToolInputError(
+            f"Card {card.card_label} XXXX{card.card_last_four} is already "
+            "blocked. Do not retry block_card. Tell the customer it is "
+            "already blocked and offer to unblock it instead."
+        )
     return _create(
         customer,
         "card_block",
@@ -315,6 +321,12 @@ class UnblockCardArguments(serializers.Serializer):
 
 def unblock_card(customer, card_last_four, card_label=None):
     card = _match_card(customer, card_last_four, card_label)
+    if card.status != BankCard.Status.BLOCKED:
+        raise ToolInputError(
+            f"Card {card.card_label} XXXX{card.card_last_four} is not "
+            "blocked. Do not retry unblock_card. Tell the customer it is "
+            "already active."
+        )
     return _create(
         customer,
         "card_unblock",

@@ -13,6 +13,11 @@ from .cards import (
     GetCardsArguments,
     get_cards,
 )
+from .help_guide import (
+    RETRIEVE_HELP_DEFINITION,
+    RetrieveHelpArguments,
+    retrieve_help,
+)
 from .loans import (
     GET_LOANS_DEFINITION,
     GetLoansArguments,
@@ -93,31 +98,42 @@ TOOL_REGISTRY = {
         "definition": TRANSFER_MONEY_DEFINITION,
         "handler": transfer_money,
         "serializer": TransferMoneyArguments,
+        "write": True,
     },
     "withdraw_money": {
         "definition": WITHDRAW_MONEY_DEFINITION,
         "handler": withdraw_money,
         "serializer": WithdrawMoneyArguments,
+        "write": True,
     },
     "block_card": {
         "definition": BLOCK_CARD_DEFINITION,
         "handler": block_card,
         "serializer": BlockCardArguments,
+        "write": True,
     },
     "unblock_card": {
         "definition": UNBLOCK_CARD_DEFINITION,
         "handler": unblock_card,
         "serializer": UnblockCardArguments,
+        "write": True,
     },
     "create_loan_request": {
         "definition": CREATE_LOAN_REQUEST_DEFINITION,
         "handler": create_loan_request,
         "serializer": CreateLoanRequestArguments,
+        "write": True,
     },
     "create_service_request": {
         "definition": CREATE_SERVICE_REQUEST_DEFINITION,
         "handler": create_service_request,
         "serializer": CreateServiceRequestArguments,
+        "write": True,
+    },
+    "retrieve_help": {
+        "definition": RETRIEVE_HELP_DEFINITION,
+        "handler": retrieve_help,
+        "serializer": RetrieveHelpArguments,
     },
 }
 

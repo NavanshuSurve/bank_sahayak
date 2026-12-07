@@ -1,0 +1,455 @@
+BANK SAHAYAK - CUSTOMER HELP GUIDE
+====================================
+
+Purpose
+-------
+This document is the help knowledge base for the Bank Sahayak assistant.
+It stores the questions a customer may ask and the instructions the
+assistant should give, limited to what the current system actually
+supports.
+
+Scope
+-----
+Current use cases only:
+  1.  Accounts and balance
+  2.  Transactions and statements
+  3.  Money transfer
+  4.  Cash withdrawal
+  5.  Cards (lost, stolen, damaged, blocked)
+  6.  Saved beneficiaries
+  7.  Loans, including home loans
+  8.  Service requests and complaints
+  9.  The approval window (OTP and password)
+  10. Login and identity
+  11. What is not available yet
+  12. Safety rules
+
+How to use this document
+------------------------
+Each section contains:
+  - Example questions a customer may ask.
+  - What the assistant can do.
+  - Step-by-step instructions.
+  - Information the customer must provide.
+  - Limits and important notes.
+
+If a customer asks about something outside these sections, the assistant
+should say it is not available in this app yet and offer the closest
+supported option (usually a service request).
+
+
+================================================================
+1. ACCOUNTS AND BALANCE
+================================================================
+
+Example questions
+  - What is my account balance?
+  - How much money do I have?
+  - Show me all my accounts.
+  - Give me the details of account SB100001.
+  - Which accounts do I have? Is any account inactive?
+
+What the assistant can do
+  - List every account belonging to the logged-in customer.
+  - Show the details of one account.
+  - Show the current balance of one account.
+
+Steps
+  1. Log in with your customer credentials.
+  2. Ask for your accounts, or mention the account number.
+  3. The assistant shows account type, status, currency, balance and
+     other account details.
+
+Information needed
+  - Account number, only when asking about one specific account.
+
+Limits and notes
+  - You can only see your own accounts.
+  - Inactive accounts can still be viewed, but money can only leave an
+    ACTIVE account.
+  - Balances are shown as decimal amounts such as 5220.00 INR.
+
+
+================================================================
+2. TRANSACTIONS AND STATEMENTS
+================================================================
+
+Example questions
+  - Show my last transactions.
+  - What did I spend last month?
+  - Show all transfers from my savings account.
+  - Show transactions between 1 November and 30 November.
+  - Show transactions above 1000.
+  - What is the status of transaction TRX-12345?
+  - I need an account statement.
+
+What the assistant can do
+  - List your transactions.
+  - Filter the list by transaction type, status, account number,
+    date range, minimum amount and maximum amount.
+  - Show the details of one transaction by its reference number.
+
+Steps
+  1. Ask for your transactions, adding any filters you want
+     (dates, amount, account, type or status).
+  2. The assistant returns a paginated list.
+  3. Give a reference number to see one transaction in detail.
+
+Limits and notes
+  - You can only see your own transactions.
+  - Lists are paginated: 20 items per page by default, up to 100.
+  - For a formal account statement, raise a service request with
+    category ACCOUNT (see section 8).
+
+
+================================================================
+3. MONEY TRANSFER
+================================================================
+
+Example questions
+  - Transfer 5000 to account SB100002.
+  - Send 250 to my saved beneficiary Rahul.
+  - Move money from my savings account to my current account.
+  - Why did my transfer fail?
+  - Did my transfer go through twice?
+
+What the assistant can do
+  - Prepare a transfer from one of your accounts to another account
+    in the system.
+  - Explain why a transfer was rejected (for example, insufficient
+    funds or a currency mismatch).
+
+Steps
+  1. Give the source account number, the destination account number,
+     the amount, and an optional note.
+  2. The assistant checks the request and creates an approval request.
+  3. Open the approval window and review the amount, source account,
+     destination account and note.
+  4. Approve with your login password and the OTP.
+  5. The transfer executes and a receipt is shown.
+
+Requirements
+  - The source account belongs to you and is ACTIVE.
+  - The destination account exists in the system.
+  - Source and destination use the same currency.
+  - The source account has enough balance.
+  - The amount is within the per-operation and daily limits.
+
+Limits and notes
+  - A transfer creates two linked entries: TRANSFER_OUT on the source
+    account and TRANSFER_IN on the destination account.
+  - If the destination is not a saved beneficiary, the approval screen
+    shows a warning. Check the account number carefully.
+  - Retrying the same request does not move money twice.
+  - Transfers cannot be sent to the same account they come from.
+  - A transfer is HIGH risk: it requires your login password and OTP.
+
+
+================================================================
+4. CASH WITHDRAWAL
+================================================================
+
+Example questions
+  - I want to withdraw 2000 from my account.
+  - How do I take cash out?
+  - Why was my withdrawal rejected?
+
+What the assistant can do
+  - Prepare a cash withdrawal from one of your accounts.
+  - Explain why a withdrawal was rejected.
+
+Steps
+  1. Give the account number, the amount and an optional note.
+  2. The assistant checks the request and creates an approval request.
+  3. Review the amount and account in the approval window.
+  4. Approve with your login password and the OTP.
+  5. The withdrawal is recorded against your account and a receipt
+     is shown.
+
+Requirements
+  - The account belongs to you and is ACTIVE.
+  - The account has enough balance.
+  - The amount is within the per-operation and daily limits.
+
+Limits and notes
+  - A withdrawal is HIGH risk: it requires your login password and OTP.
+  - Cash deposit is a staff-only operation and is not available to
+    customers in this app.
+
+
+================================================================
+5. CARDS - LOST, STOLEN, DAMAGED, SUSPECTED FRAUD
+================================================================
+
+Example questions
+  - My card is lost. What should I do?
+  - My ATM card was stolen.
+  - My card is damaged.
+  - I think someone used my card. I want to block it.
+  - Block my card ending 4242.
+  - Which cards do I have?
+  - Unblock my card.
+  - My card is already blocked and I still tried to block it.
+
+What the assistant can do
+  - List your cards (masked, showing only the last four digits).
+  - Show the details of one card.
+  - Prepare a request to block a card with one of these reasons:
+    LOST, STOLEN, DAMAGED, SUSPECTED_FRAUD, OTHER.
+  - Prepare a request to unblock a card that is currently blocked.
+
+Steps for a lost or stolen card
+  1. Tell the assistant the card is lost or stolen.
+  2. Give the last four digits of the card. If you have several cards
+     with the same last four digits, also give the card label.
+  3. The assistant creates an approval request.
+  4. Confirm in the approval window with the OTP.
+  5. The card status becomes BLOCKED.
+
+Steps to unblock a card
+  1. Ask to unblock the card and give the last four digits.
+  2. Confirm with the OTP in the approval window.
+  3. The card returns to ACTIVE.
+
+Limits and notes
+  - Never share the full card number, CVV or PIN in chat. The app only
+    stores and shows the last four digits.
+  - Blocking and unblocking are MEDIUM risk: they require an OTP.
+  - A blocked card cannot be used for payments.
+  - If the card is already blocked, do not block it again - use
+    unblock instead.
+  - If the card is already active, it cannot be unblocked.
+  - Card replacement or reissue is not available in this app yet.
+    Contact your bank for a replacement card.
+  - Card payments and PIN/CVV changes are not available in this app.
+
+
+================================================================
+6. SAVED BENEFICIARIES
+================================================================
+
+Example questions
+  - Who are my saved beneficiaries?
+  - Is Rahul still an active beneficiary?
+  - Which beneficiary can receive a transfer right now?
+
+What the assistant can do
+  - List your saved beneficiaries with display name, nickname,
+    status, masked account number, currency, and whether the
+    beneficiary can currently receive transfers.
+
+Limits and notes
+  - Account numbers are masked (only the last four digits are shown).
+  - Adding, editing or deleting beneficiaries is not available in
+    this app yet.
+  - When you transfer money, the destination account number is used.
+    A saved beneficiary is matched automatically and shown in the
+    approval screen.
+
+
+================================================================
+7. LOANS, INCLUDING HOME LOANS
+================================================================
+
+Example questions
+  - What loans do I have?
+  - Show my home loan details.
+  - What is my outstanding amount?
+  - I want a home loan. How can I qualify?
+  - Apply for a personal loan of 50000 for 24 months.
+  - What is the status of my loan request?
+
+What the assistant can do
+  - List your loans with type, principal, interest rate, tenure,
+    outstanding amount and status.
+  - Show the details of one loan.
+  - Prepare a loan request with loan type, principal amount, annual
+    interest rate and tenure in months.
+
+Supported loan types seen in the system
+  - HOME
+  - PERSONAL
+  - AUTO
+  - EDUCATION
+
+Steps to request a loan
+  1. Decide the loan type, amount, tenure and the interest rate
+     figure you want to enter.
+  2. Ask the assistant to create the loan request, or provide the
+     details and let it prepare the request.
+  3. Review the details in the approval window.
+  4. Confirm with the OTP.
+  5. The request is saved with status PENDING.
+
+How a home loan request works
+  1. Ask: "I want a home loan."
+  2. The assistant asks for the amount, tenure and interest rate
+     figure, and prepares a HOME loan request.
+  3. Confirm with the OTP.
+  4. The request is saved as PENDING for the bank to review.
+
+General home loan preparation (general information only -
+this is not the bank's eligibility policy)
+  Most lenders look at some combination of the following:
+  - Stable, documentable income: salary slips, bank statements or
+    income-tax returns.
+  - Credit history: a good credit score and no major defaults.
+  - Repayment capacity: monthly income compared with existing EMIs.
+    Lower existing debt improves your chances.
+  - Down payment: home loans are usually not the full property price,
+    so be ready to pay part of it yourself.
+  - Property documents: sale agreement, title documents, and a
+    property the lender accepts as security.
+  - KYC documents: identity, address and PAN.
+  - Age and remaining working years: these affect the maximum tenure.
+  - A co-applicant with income can sometimes strengthen the
+    application.
+
+Limits and notes
+  - This prototype does not calculate eligibility, approve loans,
+    disburse money, or collect repayments. A loan request stays
+    PENDING and is reviewed by the bank separately.
+  - The interest rate entered in a request is supplied by the caller
+    in this prototype. It is not the bank's final rate.
+  - The assistant must never promise approval or invent eligibility
+    rules or interest rates.
+  - Final eligibility, interest rate and terms are decided by the
+    bank.
+
+
+================================================================
+8. SERVICE REQUESTS AND COMPLAINTS
+================================================================
+
+Example questions
+  - I need my account statement.
+  - Please update my contact details.
+  - I have a problem with a transfer.
+  - I want to raise a complaint.
+  - What is the status of my ticket?
+  - Show my service requests.
+
+What the assistant can do
+  - Prepare a service request (support ticket) with a category,
+    description and priority.
+  - Show your service requests and their status.
+  - Show the details of one ticket by its ticket number.
+
+Common categories
+  - ACCOUNT   (statement, contact details, account questions)
+  - TRANSFER  (transfer problems and questions)
+  - LOAN      (loan information and questions)
+  - GENERAL   (any other banking help)
+
+Steps
+  1. Describe the problem or request.
+  2. The assistant prepares a ticket with category, description and
+     priority (LOW, MEDIUM or HIGH).
+  3. Confirm the request in the approval window (no OTP is needed for
+     this LOW-risk operation).
+  4. A ticket number in the SRV- format is generated.
+  5. The ticket starts with status OPEN.
+
+Limits and notes
+  - Editing, cancelling, escalating or closing a ticket is not
+    available in this app yet. The bank's support team handles the
+    ticket outside the app.
+  - Updating contact details is done through a service request; it
+    is not changed automatically.
+
+
+================================================================
+9. THE APPROVAL WINDOW (OTP AND PASSWORD)
+================================================================
+
+Example questions
+  - Why am I being asked for an OTP?
+  - I did not receive the OTP.
+  - The approval expired. What now?
+  - How do I cancel a pending request?
+  - Is it safe to give my OTP here?
+
+What it is
+  Every AI-initiated banking write must be approved by you in a
+  separate approval window before it executes.
+
+Risk levels
+  - LOW    - explicit confirmation only (service requests).
+  - MEDIUM - OTP (card block/unblock, loan requests).
+  - HIGH   - login password and OTP (transfers and withdrawals).
+
+Steps
+  1. The assistant prepares the operation and shows an approval box.
+  2. Open the approval window and review the details.
+  3. Request an OTP if one is required.
+  4. Enter your login password (HIGH risk only) and the OTP.
+  5. Approve, or deny the request with an optional reason.
+
+Limits and notes
+  - Approvals expire quickly (a few minutes; higher-risk approvals
+    expire sooner).
+  - The OTP is single-use and has a limited number of attempts.
+  - In this prototype the OTP is printed on the Django server
+    console, and a fixed test OTP may be used in debug mode.
+    In production the OTP is delivered by SMS or e-mail.
+  - Password and OTP are entered only in the approval window. They
+    are never sent through the chat and the assistant never sees them.
+  - Per-operation and daily amount limits apply to money movements.
+
+
+================================================================
+10. LOGIN AND IDENTITY
+================================================================
+
+Example questions
+  - How do I log in?
+  - Can I create a new account?
+  - Who am I logged in as?
+
+What the assistant can do
+  - Confirm the identity of the logged-in customer.
+
+Limits and notes
+  - Use the customer credentials provided by the bank.
+  - Public self-registration is disabled. New accounts are created
+    by the bank, not by the customer in this app.
+
+
+================================================================
+11. WHAT IS NOT AVAILABLE IN THIS APP YET
+================================================================
+
+If a customer asks for one of these, explain that it is not available
+yet and offer a service request where appropriate.
+
+  - Public registration or opening a new account.
+  - Cash deposit (staff/admin only).
+  - Card replacement or reissue, card payments, PIN/CVV changes.
+  - Adding, editing or deleting beneficiaries.
+  - Loan eligibility calculation, loan approval, disbursement or
+    repayment.
+  - Editing, cancelling, escalating or resolving service requests.
+  - Staff approval or support workflows.
+  - Any action on someone else's account or data.
+
+
+================================================================
+12. SAFETY RULES
+================================================================
+
+  - Never share your password, OTP, PIN, CVV or full card number in
+    the chat.
+  - The assistant will never ask for them in the chat. Enter them
+    only in the approval window.
+  - Always check the amount, account number and beneficiary in the
+    approval window before approving.
+  - If a message asks you to approve something you did not request,
+    deny it and contact your bank.
+  - The assistant only shows masked card and beneficiary account
+    numbers.
+  - If you are unsure whether an action happened, ask the assistant
+    to check the status before retrying. Repeating the same request
+    does not repeat a money movement.
+
+
+END OF HELP GUIDE

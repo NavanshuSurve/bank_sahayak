@@ -12,7 +12,7 @@ from config.languages import HINGLISH_LABEL, LANGUAGE_LABELS
 
 from .prompts import SYSTEM_PROMPT
 from .exceptions import AIServiceError, ToolExecutionError, ToolInputError
-from .tools.registry import get_tool_definitions
+from .tools.registry import TOOL_REGISTRY, get_tool_definitions
 from .tools.executor import execute_tool
 from .response_formatter import format_json_reply, format_transactions
 
@@ -42,6 +42,36 @@ _HINGLISH_MARKERS = {
 
 def _has_devanagari(text):
     return any("\u0900" <= char <= "\u097f" for char in (text or ""))
+
+
+# A write tool (which creates an approval) runs only when the customer
+# explicitly asked for the action. Advice questions are excluded even
+# when they contain an action word ("how do I block my card?").
+_ADVICE_PATTERN = re.compile(
+    r"\b(how (do|can|should|would) i|should i|what (should|do) i"
+    r"|am i eligible|do i qualify|is it (safe|possible|ok|okay))\b",
+    re.IGNORECASE,
+)
+_ACTION_PATTERN = re.compile(
+    r"\b(apply|block|unblock|transfer|send|withdraw|create|submit"
+    r"|raise|proceed|confirm|yes|yeah|ok|okay|sure|haan|karo|kardo"
+    r"|bhejo|nikalo|kar do)\b",
+    re.IGNORECASE,
+)
+_HINDI_ACTION_PATTERN = re.compile(
+    r"(कर दो|करो|हाँ|ब्लॉक|आवेदन|भेजो|निकालो|बंद)"
+)
+
+
+def _has_write_consent(user_message):
+    """True when the customer explicitly asked for a banking action."""
+    text = user_message or ""
+    if _ADVICE_PATTERN.search(text):
+        return False
+    return bool(
+        _ACTION_PATTERN.search(text)
+        or _HINDI_ACTION_PATTERN.search(text)
+    )
 
 
 def _resolve_response_language(user_message, language=None):
@@ -186,6 +216,8 @@ def run_chat(user_message, customer, language=None, history=None):
 
     total_tool_calls = 0
     tool_results = []
+    approval_pending = False
+    write_consent = _has_write_consent(user_message)
 
     for round_number in range(
         settings.AI_MAX_TOOL_ROUNDS + 1
@@ -303,15 +335,44 @@ def run_chat(user_message, customer, language=None, history=None):
                 "language": response_language,
             }
 
-        # Enforce execution limits.
-        if round_number >= settings.AI_MAX_TOOL_ROUNDS:
-            raise AIServiceError("Tool round limit exceeded.")
-
+        # Enforce execution limits. If the model keeps requesting tools
+        # past the limit (for example after a rejected call), make one
+        # final no-tool attempt to explain the outcome to the customer
+        # instead of failing the whole request.
         if (
-            total_tool_calls + len(tool_calls)
+            round_number >= settings.AI_MAX_TOOL_ROUNDS
+            or total_tool_calls + len(tool_calls)
             > settings.AI_MAX_TOOL_CALLS
         ):
-            raise AIServiceError("Tool call limit exceeded.")
+            reply = _interpret_tool_results(
+                messages, response_language_label
+            )
+
+            if not reply:
+                raise AIServiceError("Tool round limit exceeded.")
+
+            reply = format_json_reply(
+                reply, language=response_language
+            )
+
+            total_elapsed = time.perf_counter() - total_start
+
+            print("\n" + "-" * 55, flush=True)
+            print(
+                f"[TIMING] TOTAL run_chat: {total_elapsed:.2f}s",
+                flush=True,
+            )
+            print(
+                "[INFO] Request completed with a limit fallback",
+                flush=True,
+            )
+            print("=" * 55 + "\n", flush=True)
+
+            return {
+                "reply": reply,
+                "tool_results": tool_results,
+                "language": response_language,
+            }
 
         # Preserve the assistant's tool request.
         messages.append({
@@ -330,7 +391,9 @@ def run_chat(user_message, customer, language=None, history=None):
             ],
         })
 
-        # Execute each requested tool.
+        # Execute each requested tool. Only one approval-creating write
+        # is allowed per request: once one is pending, further write
+        # calls are refused so the customer sees a single approval.
         for tool_call in tool_calls:
 
             total_tool_calls += 1
@@ -345,45 +408,96 @@ def run_chat(user_message, customer, language=None, history=None):
 
             tool_start = time.perf_counter()
 
-            try:
-                result = execute_tool(
-                    tool_name=tool_name,
-                    raw_arguments=raw_arguments,
-                    customer=customer,
-                )
+            is_write_tool = TOOL_REGISTRY.get(tool_name, {}).get("write")
 
-                tool_elapsed = time.perf_counter() - tool_start
-
-                print(
-                    f"[TIMING] Tool {tool_name}: "
-                    f"{tool_elapsed:.2f} seconds",
-                    flush=True,
-                )
-
-                tool_results.append({
-                    "tool": tool_name,
-                    "data": result,
-                })
-
-            except ToolExecutionError as exc:
-
-                tool_elapsed = time.perf_counter() - tool_start
-
-                print(
-                    f"[ERROR] Tool {tool_name} rejected "
-                    f"after {tool_elapsed:.2f}s",
-                    flush=True,
-                )
-
-                logger.warning(
-                    "AI tool execution rejected."
-                )
-
+            if is_write_tool and not write_consent:
                 result = {
-                    "error": "Tool request rejected."
+                    "error": (
+                        "The customer has not explicitly requested this "
+                        "action yet."
+                    ),
+                    "hint": (
+                        "Do not create an approval. Explain the relevant "
+                        "steps from the help guide and ask the customer "
+                        "whether they want to proceed. Call the write "
+                        "tool only after they agree."
+                    ),
                 }
-                if isinstance(exc, ToolInputError):
-                    result["hint"] = str(exc)
+                print(
+                    f"[SKIP] Tool {tool_name}: waiting for customer "
+                    "consent",
+                    flush=True,
+                )
+            elif approval_pending and is_write_tool:
+                result = {
+                    "error": (
+                        "An approval request is already pending for "
+                        "this customer request."
+                    ),
+                    "hint": (
+                        "Do not create another approval. Ask the "
+                        "customer to confirm or deny the existing "
+                        "approval first."
+                    ),
+                }
+                print(
+                    f"[SKIP] Tool {tool_name}: an approval is already "
+                    "pending",
+                    flush=True,
+                )
+            else:
+                try:
+                    result = execute_tool(
+                        tool_name=tool_name,
+                        raw_arguments=raw_arguments,
+                        customer=customer,
+                    )
+
+                    tool_elapsed = time.perf_counter() - tool_start
+
+                    print(
+                        f"[TIMING] Tool {tool_name}: "
+                        f"{tool_elapsed:.2f} seconds",
+                        flush=True,
+                    )
+
+                    tool_results.append({
+                        "tool": tool_name,
+                        "data": result,
+                    })
+
+                except ToolExecutionError as exc:
+
+                    tool_elapsed = time.perf_counter() - tool_start
+
+                    hint = (
+                        str(exc)
+                        if isinstance(exc, ToolInputError)
+                        else ""
+                    )
+
+                    print(
+                        f"[ERROR] Tool {tool_name} rejected "
+                        f"after {tool_elapsed:.2f}s"
+                        + (f": {hint}" if hint else ""),
+                        flush=True,
+                    )
+
+                    logger.warning(
+                        "AI tool execution rejected. Tool: %s", tool_name
+                    )
+
+                    result = {
+                        "error": "Tool request rejected."
+                    }
+                    if isinstance(exc, ToolInputError):
+                        result["hint"] = str(exc)
+
+                if (
+                    isinstance(result, dict)
+                    and result.get("status") == "pending_approval"
+                ):
+                    approval_pending = True
 
             # Return tool result to AI.
             messages.append({

@@ -562,3 +562,36 @@ class AIToolApprovalTests(ApprovalTestBase):
             )
 
         self.assertIn("get_cards", str(raised.exception))
+
+
+class ApprovalDeduplicationTests(ApprovalTestBase):
+    def test_repeated_identical_request_reuses_the_pending_approval(self):
+        first = self._approval()
+        second = self._approval()
+
+        self.assertEqual(first.approval_id, second.approval_id)
+        self.assertEqual(
+            ApprovalRequest.objects.filter(
+                status=ApprovalRequest.Status.PENDING
+            ).count(),
+            1,
+        )
+
+    def test_different_payload_creates_a_separate_approval(self):
+        first = self._approval()
+        second = self._approval(
+            payload=self._transfer_payload("200.00")
+        )
+
+        self.assertNotEqual(first.approval_id, second.approval_id)
+
+    def test_new_approval_is_allowed_after_the_previous_one_is_denied(self):
+        first = self._approval()
+        services.deny(
+            first.approval_id,
+            customer=self.customer,
+            user=self.user,
+        )
+        second = self._approval()
+
+        self.assertNotEqual(first.approval_id, second.approval_id)
