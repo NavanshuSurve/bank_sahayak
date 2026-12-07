@@ -32,6 +32,15 @@ HTTP 200 and the blocked card. Exact retries replay the response. Conflicting
 key reuse returns the existing HTTP 409 `IDEMPOTENCY_CONFLICT` contract. A new
 key against an already blocked card returns HTTP 409 `CARD_ALREADY_BLOCKED`.
 
-Blocking is terminal, atomic, throttled as a sensitive mutation, and never
-changes balances or creates ledger transactions. An idempotency key is not
-confirmation; the future agent must separately confirm this write-risk action.
+## `POST /api/cards/{card_id}/unblock/`
+
+No request body. Required header: `Idempotency-Key`. A successful first request
+returns HTTP 200 and the active card with `blocked_at` and `block_reason`
+cleared. Exact retries replay the response. Conflicting key reuse returns the
+existing HTTP 409 `IDEMPOTENCY_CONFLICT` contract. A new key against an already
+active card returns HTTP 409 `CARD_ALREADY_ACTIVE`.
+
+Blocking and unblocking are atomic, throttled as sensitive mutations, and never
+change balances or create ledger transactions. An idempotency key is not
+confirmation; the future agent must separately confirm these write-risk
+actions.

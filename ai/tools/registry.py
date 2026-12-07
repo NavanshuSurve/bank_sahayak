@@ -36,16 +36,19 @@ from .write_operations import (
     CREATE_LOAN_REQUEST_DEFINITION,
     CREATE_SERVICE_REQUEST_DEFINITION,
     TRANSFER_MONEY_DEFINITION,
+    UNBLOCK_CARD_DEFINITION,
     WITHDRAW_MONEY_DEFINITION,
     BlockCardArguments,
     CreateLoanRequestArguments,
     CreateServiceRequestArguments,
     TransferMoneyArguments,
+    UnblockCardArguments,
     WithdrawMoneyArguments,
     block_card,
     create_loan_request,
     create_service_request,
     transfer_money,
+    unblock_card,
     withdraw_money,
 )
 
@@ -100,6 +103,11 @@ TOOL_REGISTRY = {
         "definition": BLOCK_CARD_DEFINITION,
         "handler": block_card,
         "serializer": BlockCardArguments,
+    },
+    "unblock_card": {
+        "definition": UNBLOCK_CARD_DEFINITION,
+        "handler": unblock_card,
+        "serializer": UnblockCardArguments,
     },
     "create_loan_request": {
         "definition": CREATE_LOAN_REQUEST_DEFINITION,

@@ -60,6 +60,10 @@ OPERATIONS = {
         "label": "Block card",
         "risk_tier": MEDIUM,
     },
+    "card_unblock": {
+        "label": "Unblock card",
+        "risk_tier": MEDIUM,
+    },
     "loan_create": {
         "label": "Loan request",
         "risk_tier": MEDIUM,
@@ -226,10 +230,28 @@ def _check_card_block(payload, customer):
     return []
 
 
+def _check_card_unblock(payload, customer):
+    try:
+        card_id = UUID(str(payload.get("card_id")))
+    except (TypeError, ValueError, AttributeError):
+        raise ApprovalPolicyViolation("Card not found.")
+
+    card = BankCard.objects.filter(
+        card_id=card_id,
+        account__customer=customer,
+    ).first()
+    if card is None:
+        raise ApprovalPolicyViolation("Card not found.")
+    if card.status != BankCard.Status.BLOCKED:
+        raise ApprovalPolicyViolation("Card is not blocked.")
+    return []
+
+
 OPERATION_CHECKS = {
     "transfer": _check_transfer,
     "withdrawal": _check_withdrawal,
     "card_block": _check_card_block,
+    "card_unblock": _check_card_unblock,
 }
 
 
@@ -306,6 +328,22 @@ def _detail_rows(approval):
                 ),
             },
             {"label": "Reason", "value": payload.get("reason")},
+        ]
+
+    if operation == "card_unblock":
+        return [
+            {
+                "label": "Card",
+                "value": (
+                    f"{payload.get('card_label', 'Card')} "
+                    f"XXXX{payload.get('card_last_four', '')}"
+                ),
+            },
+            {
+                "label": "Previously blocked for",
+                "value": payload.get("previous_block_reason") or "Not recorded",
+            },
+            {"label": "Action", "value": "Restore card to active"},
         ]
 
     if operation == "loan_create":

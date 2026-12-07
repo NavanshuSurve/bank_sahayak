@@ -121,14 +121,16 @@ unsupported established transaction types/statuses return `VALIDATION_ERROR`.
 | --- | --- | --- | --- |
 | GET | `/api/cards/me/` | Customer token | Paginated owned, masked cards |
 | GET | `/api/cards/{card_id}/` | Customer token | Owned masked card; other customer → 404 |
-| POST | `/api/cards/{card_id}/block/` | Customer token | `Idempotency-Key`; terminal block, 200 |
+| POST | `/api/cards/{card_id}/block/` | Customer token | `Idempotency-Key`; block card, 200 |
+| POST | `/api/cards/{card_id}/unblock/` | Customer token | `Idempotency-Key`; restore card, 200 |
 | GET | `/api/beneficiaries/me/` | Customer token | Paginated owned beneficiaries; optional validated `search` |
 | GET | `/api/beneficiaries/{beneficiary_id}/` | Customer token | Owned beneficiary with masked destination |
 | GET | `/api/beneficiaries/{beneficiary_id}/resolve/` | Customer token | Sensitive exact destination resolution; no-store |
 
 Card blocking accepts only `LOST`, `STOLEN`, `DAMAGED`, `SUSPECTED_FRAUD`, or
-`OTHER`. It uses the existing idempotency contract and returns
-`CARD_ALREADY_BLOCKED` for a new key against an already blocked card.
+`OTHER`. Blocking and unblocking use the existing idempotency contract and
+return `CARD_ALREADY_BLOCKED` or `CARD_ALREADY_ACTIVE` for a new key against a
+card already in the requested state.
 Beneficiary resolution returns an exact destination account number only when
 the owned beneficiary and linked account are usable. Inactive resolution omits
 the full account number and returns `BENEFICIARY_INACTIVE` or

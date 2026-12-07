@@ -19,7 +19,7 @@ from banking.throttles import FinancialMutationThrottle
 from banking.service_auth import require_internal_service_auth
 
 from .serializers import BankCardSerializer, CardBlockSerializer
-from .services import block_card
+from .services import block_card, unblock_card
 
 
 def _owned_card(card_id, customer):
@@ -89,5 +89,37 @@ def card_block(request, card_id):
 
     try:
         return run_idempotent(request, "card_block", fingerprint, handler)
+    except OperationError as exc:
+        return error_response(exc.detail, exc.status_code, exc.code)
+
+
+@extend_schema(
+    operation_id="unblock_card",
+    request=None,
+    responses={200: BankCardSerializer, 400: ErrorResponseSerializer, 404: ErrorResponseSerializer, 409: ErrorResponseSerializer},
+    parameters=[OpenApiParameter("Idempotency-Key", OpenApiTypes.STR, location=OpenApiParameter.HEADER, required=True), OpenApiParameter("X-BankSahayak-Service-Key", OpenApiTypes.STR, location=OpenApiParameter.HEADER, required=True)],
+    tags=["Cards"],
+)
+@api_view(["POST"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+@throttle_classes([FinancialMutationThrottle])
+def card_unblock(request, card_id):
+    service_error = require_internal_service_auth(request)
+    if service_error:
+        return service_error
+    customer = get_linked_customer(request)
+    if customer is None:
+        return error_response("No banking customer is linked to this login.", 403, "PERMISSION_DENIED")
+    card = _owned_card(card_id, customer)
+    if card is None:
+        return error_response("Not found.", 404, "RESOURCE_NOT_FOUND")
+    fingerprint = request_fingerprint("card_unblock", {"card_id": str(card_id)})
+
+    def handler():
+        return Response(BankCardSerializer(unblock_card(card_id, customer)).data, status=status.HTTP_200_OK)
+
+    try:
+        return run_idempotent(request, "card_unblock", fingerprint, handler)
     except OperationError as exc:
         return error_response(exc.detail, exc.status_code, exc.code)

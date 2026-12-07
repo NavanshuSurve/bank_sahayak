@@ -181,7 +181,37 @@ def withdraw_money(customer, account_number, amount, description=None):
     )
 
 
-# Card blocking ------------------------------------------------------------
+# Cards --------------------------------------------------------------------
+
+def _match_card(customer, card_last_four, card_label=None):
+    cards = BankCard.objects.filter(account__customer=customer)
+    if card_label:
+        cards = cards.filter(card_label__iexact=card_label)
+
+    matches = list(
+        cards.filter(card_last_four=card_last_four)
+        .order_by("card_label")[:2]
+    )
+    if not matches:
+        # The customer may have referenced a label fragment ("card 0003")
+        # instead of the last four digits.
+        matches = list(
+            cards.filter(card_label__icontains=card_last_four)
+            .order_by("card_label")[:2]
+        )
+
+    if not matches:
+        raise ToolInputError(
+            "No matching card was found. Use get_cards to list the "
+            "customer's cards."
+        )
+    if len(matches) > 1:
+        raise ToolInputError(
+            "Multiple cards match; ask the customer for the card label."
+        )
+
+    return matches[0]
+
 
 BLOCK_CARD_DEFINITION = {
     "type": "function",
@@ -230,33 +260,7 @@ class BlockCardArguments(serializers.Serializer):
 
 
 def block_card(customer, card_last_four, reason, card_label=None):
-    cards = BankCard.objects.filter(account__customer=customer)
-    if card_label:
-        cards = cards.filter(card_label__iexact=card_label)
-
-    matches = list(
-        cards.filter(card_last_four=card_last_four)
-        .order_by("card_label")[:2]
-    )
-    if not matches:
-        # The customer may have referenced a label fragment ("card 0003")
-        # instead of the last four digits.
-        matches = list(
-            cards.filter(card_label__icontains=card_last_four)
-            .order_by("card_label")[:2]
-        )
-
-    if not matches:
-        raise ToolInputError(
-            "No matching card was found. Use get_cards to list the "
-            "customer's cards."
-        )
-    if len(matches) > 1:
-        raise ToolInputError(
-            "Multiple cards match; ask the customer for the card label."
-        )
-
-    card = matches[0]
+    card = _match_card(customer, card_last_four, card_label)
     return _create(
         customer,
         "card_block",
@@ -265,6 +269,60 @@ def block_card(customer, card_last_four, reason, card_label=None):
             "card_label": card.card_label,
             "card_last_four": card.card_last_four,
             "reason": reason,
+        },
+    )
+
+
+UNBLOCK_CARD_DEFINITION = {
+    "type": "function",
+    "function": {
+        "name": "unblock_card",
+        "description": (
+            "Prepare a request to unblock one of the customer's cards. This "
+            "does NOT unblock the card: it creates an approval request the "
+            "customer must confirm in the approval window."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "card_last_four": {
+                    "type": "string",
+                    "description": "Last four digits of the card.",
+                },
+                "card_label": {
+                    "type": "string",
+                    "description": (
+                        "Optional card label, used when several cards share "
+                        "the same last four digits."
+                    ),
+                },
+            },
+            "required": ["card_last_four"],
+            "additionalProperties": False,
+        },
+    },
+}
+
+
+class UnblockCardArguments(serializers.Serializer):
+    card_last_four = serializers.RegexField(r"^[0-9]{4}$")
+    card_label = serializers.CharField(
+        required=False,
+        allow_blank=False,
+        max_length=80,
+    )
+
+
+def unblock_card(customer, card_last_four, card_label=None):
+    card = _match_card(customer, card_last_four, card_label)
+    return _create(
+        customer,
+        "card_unblock",
+        {
+            "card_id": str(card.card_id),
+            "card_label": card.card_label,
+            "card_last_four": card.card_last_four,
+            "previous_block_reason": card.block_reason,
         },
     )
 

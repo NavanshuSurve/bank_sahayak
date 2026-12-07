@@ -121,6 +121,85 @@ class CardBeneficiaryTests(TestCase):
         self.card.refresh_from_db()
         self.assertEqual(self.card.status, "ACTIVE")
 
+    def test_card_unblock_restores_card_and_is_idempotent(self):
+        blocked = self.client.post(
+            f"/api/cards/{self.card.card_id}/block/",
+            {"reason": "LOST"},
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="block-before-unblock",
+        )
+        self.assertEqual(blocked.status_code, 200)
+
+        first = self.client.post(
+            f"/api/cards/{self.card.card_id}/unblock/",
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="unblock-key",
+        )
+        second = self.client.post(
+            f"/api/cards/{self.card.card_id}/unblock/",
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="unblock-key",
+        )
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(first.data, second.data)
+
+        self.card.refresh_from_db()
+        self.assertEqual(self.card.status, "ACTIVE")
+        self.assertIsNone(self.card.blocked_at)
+        self.assertIsNone(self.card.block_reason)
+
+        already_active = self.client.post(
+            f"/api/cards/{self.card.card_id}/unblock/",
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="new-unblock-key",
+        )
+        self.assertEqual(already_active.status_code, 409)
+        self.assertEqual(already_active.data["code"], "CARD_ALREADY_ACTIVE")
+
+    def test_card_unblock_requires_ownership_and_idempotency(self):
+        self.card.status = "BLOCKED"
+        self.card.blocked_at = timezone.now()
+        self.card.block_reason = "STOLEN"
+        self.card.save()
+
+        cross_customer = self.client.post(
+            f"/api/cards/{self.other_card.card_id}/unblock/",
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="cross-customer",
+        )
+        self.assertEqual(cross_customer.status_code, 404)
+
+        missing_key = self.client.post(
+            f"/api/cards/{self.card.card_id}/unblock/",
+            format="json",
+        )
+        self.assertEqual(missing_key.status_code, 400)
+
+        malformed = self.client.post(
+            "/api/cards/not-a-uuid/unblock/",
+            format="json",
+            HTTP_IDEMPOTENCY_KEY="malformed",
+        )
+        self.assertEqual(malformed.status_code, 404)
+
+    def test_card_unblock_rolls_back_on_failure(self):
+        self.card.status = "BLOCKED"
+        self.card.blocked_at = timezone.now()
+        self.card.block_reason = "DAMAGED"
+        self.card.save()
+
+        with patch("banking.cards.services.BankCard.save", side_effect=RuntimeError("injected")):
+            with self.assertRaises(RuntimeError):
+                self.client.post(
+                    f"/api/cards/{self.card.card_id}/unblock/",
+                    format="json",
+                    HTTP_IDEMPOTENCY_KEY="unblock-rollback",
+                )
+
+        self.card.refresh_from_db()
+        self.assertEqual(self.card.status, "BLOCKED")
+        self.assertEqual(self.card.block_reason, "DAMAGED")
+
     def test_card_model_rejects_invalid_fields(self):
         invalid = BankCard(
             card_id=uuid.uuid4(), account=self.account, card_last_four="12x4",

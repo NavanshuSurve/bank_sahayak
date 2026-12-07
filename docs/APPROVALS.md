@@ -24,7 +24,7 @@ then does the banking service run.
 | Tier | Operations | Human verification |
 | --- | --- | --- |
 | LOW | service request | explicit confirm |
-| MEDIUM | card block, loan request | OTP |
+| MEDIUM | card block/unblock, loan request | OTP |
 | HIGH | transfer, withdrawal | login password + OTP |
 
 Tiers, TTLs and limits live in `banking/approvals/policy.py`. The per-operation
@@ -34,7 +34,8 @@ and daily amount limits are `APPROVAL_MAX_OPERATION_AMOUNT` and
 ## Flow
 
 1. The LLM calls a write tool (`transfer_money`, `withdraw_money`,
-   `block_card`, `create_loan_request`, `create_service_request`).
+   `block_card`, `unblock_card`, `create_loan_request`,
+   `create_service_request`).
 2. `banking.approvals.services.create_approval` runs policy preflight and
    stores a `PENDING` approval.
 3. The chat renders an `<approval-box>` from the tool result.

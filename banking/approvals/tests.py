@@ -247,6 +247,54 @@ class MediumRiskApprovalTests(ApprovalTestBase):
         card.refresh_from_db()
         self.assertEqual(card.status, BankCard.Status.BLOCKED)
 
+    def test_card_unblock_needs_otp_and_clears_block_metadata(self):
+        card = self._create_card()
+        card.status = BankCard.Status.BLOCKED
+        card.blocked_at = timezone.now()
+        card.block_reason = "LOST"
+        card.save(
+            update_fields=[
+                "status",
+                "blocked_at",
+                "block_reason",
+                "updated_at",
+            ]
+        )
+        approval = self._approval(
+            operation="card_unblock",
+            payload={
+                "card_id": str(card.card_id),
+                "card_label": card.card_label,
+                "card_last_four": card.card_last_four,
+                "previous_block_reason": "LOST",
+            },
+        )
+
+        with self.assertRaises(ApprovalStateInvalid):
+            self._approve(approval, confirm=True)
+
+        otp = self._request_otp(approval)
+        result = self._approve(approval, otp=otp, confirm=True)
+
+        self.assertEqual(result.status, ApprovalRequest.Status.EXECUTED)
+        card.refresh_from_db()
+        self.assertEqual(card.status, BankCard.Status.ACTIVE)
+        self.assertIsNone(card.blocked_at)
+        self.assertIsNone(card.block_reason)
+
+    def test_card_unblock_policy_rejects_an_active_card(self):
+        card = self._create_card()
+
+        with self.assertRaises(ApprovalPolicyViolation):
+            self._approval(
+                operation="card_unblock",
+                payload={
+                    "card_id": str(card.card_id),
+                    "card_label": card.card_label,
+                    "card_last_four": card.card_last_four,
+                },
+            )
+
     def test_wrong_otp_attempts_lock_the_approval(self):
         card = self._create_card()
         approval = self._approval(
@@ -397,6 +445,44 @@ class ApprovalAPITests(ApprovalTestBase):
 
         card.refresh_from_db()
         self.assertEqual(card.status, BankCard.Status.BLOCKED)
+
+    def test_card_unblock_tool_http_flow(self):
+        card = self._create_card()
+        card.status = BankCard.Status.BLOCKED
+        card.blocked_at = timezone.now()
+        card.block_reason = "LOST"
+        card.save(
+            update_fields=[
+                "status",
+                "blocked_at",
+                "block_reason",
+                "updated_at",
+            ]
+        )
+
+        tool_result = execute_tool(
+            tool_name="unblock_card",
+            raw_arguments=json.dumps(
+                {"card_last_four": card.card_last_four}
+            ),
+            customer=self.customer,
+        )
+        base = f"/api/approvals/{tool_result['approval_id']}/"
+
+        otp_response = self.client.post(f"{base}otp/")
+        self.assertEqual(otp_response.status_code, 200)
+        otp = RecordingOTPBackend.last_code
+
+        approve = self.client.post(
+            f"{base}approve/",
+            {"confirm": True, "otp": otp},
+            format="json",
+        )
+        self.assertEqual(approve.status_code, 200)
+        self.assertEqual(approve.data["status"], "EXECUTED")
+
+        card.refresh_from_db()
+        self.assertEqual(card.status, BankCard.Status.ACTIVE)
 
     def test_other_user_cannot_see_the_approval(self):
         approval = self._approval()

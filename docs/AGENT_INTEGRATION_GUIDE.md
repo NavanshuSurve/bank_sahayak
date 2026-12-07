@@ -24,6 +24,7 @@ tokens, staff credentials, or arbitrary backend URLs.
 | `list_cards` | `GET /api/cards/me/` | Read | Customer token | No; paginated and masked |
 | `get_card_details` | `GET /api/cards/{card_id}/` | Read | Customer token; owned card | No; masked |
 | `block_card` | `POST /api/cards/{card_id}/block/` | Write-risk | Customer token + service key; owned card | Required |
+| `unblock_card` | `POST /api/cards/{card_id}/unblock/` | Write-risk | Customer token + service key; owned card | Required |
 | `list_beneficiaries` | `GET /api/beneficiaries/me/` | Read | Customer token; owner-derived | No; paginated |
 | `get_beneficiary_details` | `GET /api/beneficiaries/{beneficiary_id}/` | Read | Customer token; owner-derived | No; masked |
 | `resolve_beneficiary` | `GET /api/beneficiaries/{beneficiary_id}/resolve/` | Sensitive read | Customer token + service key; owner-derived | No; no-store |
@@ -36,8 +37,8 @@ key after an uncertain outcome without first resolving the original request.
 Backend idempotency prevents duplicate execution; it does not prove user
 confirmation.
 
-`block_card` is disabled in the future agent until separate voice confirmation
-and security controls pass. `resolve_beneficiary` must evaluate the total
+`block_card` and `unblock_card` are disabled in the future agent until separate
+voice confirmation and security controls pass. `resolve_beneficiary` must evaluate the total
 pagination count: zero matches require clarification, one usable match may
 proceed to transfer validation, one unusable match must be explained, and
 multiple matches require explicit selection. Never choose the first result.
@@ -56,5 +57,5 @@ trusted server-side session context, resolve identity through `/api/auth/me/`,
 and never put credentials or tokens into model prompts.
 
 Explicitly excluded: staff-only deposit, public registration, legacy Django AI
-chat, beneficiary creation/edit/delete, card unblocking/payments/replacement,
-and arbitrary backend calls.
+chat, beneficiary creation/edit/delete, card payments/replacement, and
+arbitrary backend calls.

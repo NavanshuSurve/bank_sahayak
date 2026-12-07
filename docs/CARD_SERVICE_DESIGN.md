@@ -60,9 +60,11 @@ credentials. Listing is bounded by the existing page-number pagination.
 | `GET /api/cards/me/` | Authenticated customer | Paginated own cards; empty `results` is valid | Read |
 | `GET /api/cards/{card_id}/` | Authenticated customer owner | One masked card; other customer appears not found | Read |
 | `POST /api/cards/{card_id}/block/` | Authenticated customer owner | Blocked card representation, HTTP 200 | High-risk write |
+| `POST /api/cards/{card_id}/unblock/` | Authenticated customer owner | Active card representation, HTTP 200 | High-risk write |
 
 The block request is `{ "reason": "LOST" }`. Missing or unsupported reasons
-return `VALIDATION_ERROR`. No unblocking endpoint is proposed.
+return `VALIDATION_ERROR`. The unblock request has no body and clears the
+blocking timestamp and reason when it restores the card to `ACTIVE`.
 
 ## Blocking and idempotency
 
@@ -79,6 +81,13 @@ contract. An already blocked card submitted with a new key returns HTTP 409
 Failure after the card update rolls back both the card change and the
 idempotency record. A key is not confirmation; future voice confirmation stays
 in the FastAPI guardrail layer.
+
+Unblocking mirrors blocking with operation `card_unblock` and a fingerprint
+built only from the exact `card_id`. The locked card moves from
+`BLOCKED → ACTIVE`, clearing `blocked_at` and `block_reason` in the same update.
+Exact retries replay the stored response, a conflicting key returns the 409
+idempotency contract, and an already active card submitted with a new key
+returns HTTP 409 `CARD_ALREADY_ACTIVE`.
 
 ## Synthetic fixture plan
 

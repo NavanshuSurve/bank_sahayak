@@ -1,5 +1,17 @@
 # API changelog
 
+## Unreleased
+
+Additive changes:
+
+- `POST /api/cards/{card_id}/unblock/` restores a blocked owned card to
+  `ACTIVE`, clearing its blocking metadata. It mirrors card blocking:
+  customer token plus `X-BankSahayak-Service-Key`, `Idempotency-Key`, and the
+  existing conflict contracts (`IDEMPOTENCY_CONFLICT`, `CARD_ALREADY_ACTIVE`).
+- The AI tool registry exposes `unblock_card`. Like `block_card`, it creates a
+  pending human approval (`card_unblock`) instead of changing the card
+  directly.
+
 ## BS-BE-007
 
 ### Breaking or shape-changing changes

@@ -2,7 +2,7 @@
 from django.contrib.auth import authenticate
 from rest_framework import status
 from rest_framework.authtoken.models import Token
-from rest_framework.decorators import api_view, permission_classes, throttle_classes
+from rest_framework.decorators import api_view, authentication_classes, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from django.conf import settings
@@ -15,6 +15,7 @@ from .api_contract_serializers import ErrorResponseSerializer, IdentityResponseS
 
 @extend_schema(operation_id="register_customer", request=CustomerRegistrationSerializer, responses={201: RegistrationResponseSerializer, 400: ErrorResponseSerializer, 403: ErrorResponseSerializer}, tags=["Authentication"])
 @api_view(["POST"])
+@authentication_classes([])
 @permission_classes([AllowAny])
 @throttle_classes([RegistrationThrottle])
 def register_customer(request):
@@ -37,6 +38,7 @@ def register_customer(request):
 
 @extend_schema(operation_id="login", request=LoginSerializer, responses={200: LoginResponseSerializer, 400: ErrorResponseSerializer, 401: ErrorResponseSerializer, 429: ErrorResponseSerializer}, tags=["Authentication"])
 @api_view(["POST"])
+@authentication_classes([])
 @permission_classes([AllowAny])
 @throttle_classes([LoginThrottle])
 def login(request):

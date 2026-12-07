@@ -12,7 +12,7 @@ from rest_framework.utils.encoders import JSONEncoder
 
 from banking import services as banking_services
 from banking.cards.serializers import BankCardSerializer
-from banking.cards.services import block_card
+from banking.cards.services import block_card, unblock_card
 from banking.loans.serializers import LoanCreateSerializer, LoanSerializer
 from banking.operation_serializers import OperationResultSerializer
 from banking.service_requests.serializers import (
@@ -57,6 +57,14 @@ def _card_block(payload, customer):
     return 200, BankCardSerializer(card).data
 
 
+def _card_unblock(payload, customer):
+    card = unblock_card(
+        payload["card_id"],
+        customer,
+    )
+    return 200, BankCardSerializer(card).data
+
+
 def _loan_create(payload, customer):
     serializer = LoanCreateSerializer(data=payload)
     serializer.is_valid(raise_exception=True)
@@ -75,6 +83,7 @@ OPERATION_HANDLERS = {
     "transfer": _transfer,
     "withdrawal": _withdrawal,
     "card_block": _card_block,
+    "card_unblock": _card_unblock,
     "loan_create": _loan_create,
     "service_request_create": _service_request_create,
 }
